@@ -17,5 +17,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
-add_executable(amusementland main.cpp)
+add_executable(amusementland main.cpp
+)
 target_link_libraries(amusementland PRIVATE raylib)
