@@ -1,7 +1,11 @@
 #include "raylib.h"
+
+#define RAYGUI_IMPLEMENTATION
+#include "raygui.h"
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <charconv>
 #include <iostream>
 #include <ostream>
 #include <string>
@@ -11,6 +15,53 @@
 int main() {
     InitWindow(1920, 1080, "AmusementLand");
     SetTargetFPS(60);
+
+    char textBuffer[64] = "name";
+    bool textBoxEditMode = true;
+
+    std::string lastpark = "";
+    std::string name = "mypark";
+    Rectangle nameedit = { 280, 180, 240, 40 };
+
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+
+        if (GuiTextBox(nameedit, textBuffer, 64, textBoxEditMode)) {
+            textBoxEditMode = !textBoxEditMode;
+        }
+
+        DrawText("TAB to continue your last park or enter park name to enter or create a park", 10, 20, 20, BLACK);
+
+        EndDrawing();
+
+        name = textBuffer;
+
+        if (name.empty() || name == "name") {
+            textBuffer[0] = '\0';
+        }
+
+        if (IsKeyPressed(KEY_TAB)) {
+            std::ifstream in("lastpark.txt");
+            if (in) {
+                std::getline(in, lastpark);
+                if (!lastpark.empty()) name = lastpark;
+            }
+            break;
+        }
+
+        if (!textBoxEditMode && IsKeyPressed(KEY_ENTER)) break;
+    }
+    if (WindowShouldClose()) { CloseWindow(); return 0; }
+
+    std::replace(name.begin(), name.end(), ' ', '_');
+    std::replace(name.begin(), name.end(), '/', '\\');
+
+    lastpark = name;
+    {
+        std::ofstream lp("lastpark.txt");
+        lp << lastpark;
+    }
 
     struct Guest {
         Vector2 pos;
@@ -68,6 +119,7 @@ int main() {
 
     std::string alarm = "";
     std::string note = "";
+    lastpark = name;
     std::random_device rd;
     std::mt19937 gen(rd());
 
@@ -91,8 +143,8 @@ int main() {
         }
         return -1;
     };
-
-    std::ifstream in("world.txt");
+    std::cout << name << std::endl;
+    std::ifstream in(name + ".txt");
     if (in) {
         size_t n;
 
@@ -132,15 +184,21 @@ int main() {
 
         bigtiles = IsKeyDown(KEY_LEFT_SHIFT);
 
-        if (IsKeyReleased(KEY_P) && !ridemode && !entrymode) {
+        if (IsKeyReleased(KEY_P)) {
+            entrymode = false;
+            ridemode = false;
             pathmode = !pathmode;
         }
 
-        if (IsKeyReleased(KEY_R) && !pathmode && !entrymode) {
+        if (IsKeyReleased(KEY_R)) {
+            entrymode = false;
+            pathmode = false;
             ridemode = !ridemode;
         }
 
-        if (IsKeyReleased(KEY_E) && !pathmode && !ridemode) {
+        if (IsKeyReleased(KEY_E)) {
+            ridemode = false;
+            pathmode = false;
             entrymode = !entrymode;
         }
 
@@ -504,10 +562,6 @@ int main() {
             DrawCircleV({g.pos.x + tileSize / 2.0f, g.pos.y + tileSize / 2.0f}, 6.0f, SKYBLUE);
         }
 
-        if (spawnnewguest == true) {
-            guests.push_back({20.0f, 20.0f});
-        }
-
         DrawRectangleLinesEx({snappedPos.x, snappedPos.y, tileSize, tileSize}, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("Guests:%i/%i", guestcount, maxguests), 10, 20, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("--: %i", parkstars), 9, 30, 1.0f, LIGHTGRAY);
@@ -520,7 +574,10 @@ int main() {
         EndDrawing();
     }
 
-    std::ofstream out("world.txt");
+    std::ofstream out((name + ".txt"));
+    std::ofstream lastpark_out("lastpark.txt");
+
+    lastpark_out << lastpark;
 
     out << coins << " " << parkstars << "\n";
     out << paths.size() << "\n";
@@ -534,6 +591,7 @@ int main() {
     for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
 
     out.close();
+    lastpark_out.close();
     CloseWindow();
     return 0;
 }
