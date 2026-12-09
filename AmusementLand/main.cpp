@@ -25,7 +25,7 @@ int main() {
 
     while (!WindowShouldClose()) {
         BeginDrawing();
-        ClearBackground(RAYWHITE);
+        ClearBackground(SKYBLUE);
 
         if (GuiTextBox(nameedit, textBuffer, 64, textBoxEditMode)) {
             textBoxEditMode = !textBoxEditMode;
@@ -78,7 +78,9 @@ int main() {
         Vector2 pos;
         float angle = 0.0f;
         float timer = 0.0f;
+        float breakdownTimer = 0.0f;
         int phase = 0;
+        bool breakdown = false;
     };
 
     std::vector<Vector2> paths;
@@ -93,10 +95,13 @@ int main() {
     bool entrymode = false;
     bool activealarm = false;
     bool spawnnewguest = false;
+    bool saving = false;
     float tileSize = 20.0f;
     float alarmTimer = 0.0f;
     float spawnTimer = 0.0f;
     float rideRadius = 50.0f;
+    float breakdownCooldown = 30.0f;
+    const float breakdownMinGap = 45.0f;
     const float rideOuter = 60.0f;
     const float blockRadius = rideOuter - 1.0f;
     const float boardRadius = rideOuter + 2.0f;
@@ -143,7 +148,7 @@ int main() {
         }
         return -1;
     };
-    std::cout << name << std::endl;
+    std::cout << "Park name: " + name << std::endl;
     std::ifstream in(name + ".txt");
     if (in) {
         size_t n;
@@ -208,7 +213,7 @@ int main() {
                 bool alreadyExists = false;
                 for (const Vector2& p : paths) {
                     if (bigtiles) {
-                        if (p.x == snappedPos.x - 20 && p.y == snappedPos.y - 20 || p.x == snappedPos.x -20 && p.y == snappedPos.y || p.x == snappedPos.x && p.y == snappedPos.y -20) {
+                        if ((p.x == snappedPos.x - 20 && p.y == snappedPos.y - 20) || (p.x == snappedPos.x - 20 && p.y == snappedPos.y) || (p.x == snappedPos.x && p.y == snappedPos.y - 20)) {
                             alreadyExists = true;
                             break;
                         }
@@ -220,7 +225,7 @@ int main() {
                 }
                 for (const Vector2& e : entries) {
                     if (bigtiles) {
-                        if (e.x == snappedPos.x - 20 && e.y == snappedPos.y - 20 || e.x == snappedPos.x -20 && e.y == snappedPos.y || e.x == snappedPos.x && e.y == snappedPos.y -20) {
+                        if ((e.x == snappedPos.x - 20 && e.y == snappedPos.y - 20) || (e.x == snappedPos.x - 20 && e.y == snappedPos.y) || (e.x == snappedPos.x && e.y == snappedPos.y - 20)) {
                             alreadyExists = true;
                             break;
                         }
@@ -319,7 +324,7 @@ int main() {
         }
 
         if (ridemode) {
-            note = "Left click to place attractions, right click to sell";
+            note = "Left click to place attractions (-160$ & +1 Star), right click to sell (+120$ and -1 star)";
             if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
                 bool blocked = false;
                 for (const Vector2& e : entries) {
@@ -368,7 +373,31 @@ int main() {
                 );
                 ridetilestwo = rideone.size();
                 coins += (ridetilesone - ridetilestwo) * 120;
+                parkstars--;
             }
+        }
+
+        if (IsKeyPressed(KEY_S)) {
+            saving = true;
+            std::ofstream out((name + ".txt"));
+            std::ofstream lastpark_out("lastpark.txt");
+
+            lastpark_out << lastpark;
+
+            out << coins << " " << parkstars << "\n";
+            out << paths.size() << "\n";
+
+            for (const Vector2& p : paths) out << p.x << " " << p.y << "\n";
+            out << entries.size() << "\n";
+
+            for (const Vector2& e : entries) out << e.x << " " << e.y << "\n";
+            out << rideone.size() << "\n";
+
+            for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
+
+            out.close();
+            saving = false;
+
         }
 
         if (!ridemode && !pathmode && !entrymode) {
@@ -389,7 +418,13 @@ int main() {
         spawnTimer += dt;
 
         std::uniform_int_distribution<> dis(0, 3);
+        std::uniform_int_distribution<> breakdown(0, 29);
         std::uniform_int_distribution<> coinFlip(0, 1);
+
+        if (breakdownCooldown > 0.0f) breakdownCooldown -= dt;
+        bool anyBroken = std::any_of(rideone.begin(), rideone.end(), [](const Ride& ride) {
+            return ride.breakdown;
+        });
         std::uniform_real_distribution<float> spreadDist(-20.0f, 20.0f);
         spawnguest = dis(gen);
 
@@ -412,6 +447,34 @@ int main() {
         }
 
         for (Ride& r : rideone) {
+            if (!r.breakdown && r.phase != 0 && breakdownCooldown <= 0.0f) {
+                r.breakdownTimer += dt;
+                if (r.breakdownTimer >= 1.0f) {
+                    r.breakdownTimer = 0.0f;
+                    if (breakdown(gen) == 0) {
+                        r.breakdown = true;
+                        anyBroken = true;
+                        breakdownCooldown = breakdownMinGap;
+                        std::cout << "A ride has a breakdown!" << std::endl;
+                        setAlarm("A ride has a breakdown! Repair it with a middle click (-5$)!");
+                    }
+                }
+            }
+
+            if (r.breakdown) {
+                if (!entrymode && !pathmode && !ridemode
+                    && IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE)
+                    && CheckCollisionPointCircle(mousePos, r.pos, rideOuter)) {
+                    r.breakdown = false;
+                    r.breakdownTimer = 0.0f;
+                    breakdownCooldown = breakdownMinGap;
+                    coins -= 5;
+                    note = "Fixed!";
+                    std::cout << "A breakdown has been resolved!" << std::endl;
+                }
+                continue;
+            }
+
             r.timer += dt;
 
             if (r.phase == 0) {
@@ -453,7 +516,7 @@ int main() {
         }
 
         for (const Ride& r : rideone) {
-            DrawCircleV(r.pos, rideOuter, YELLOW);
+            DrawCircleV(r.pos, rideOuter, r.breakdown ? RED : YELLOW);
             DrawCircleV(r.pos, 40.0f, LIGHTGRAY);
             for (int i = 0; i < 4; i++) {
                 float currentAngle = r.angle + i * (PI / 2.0f);
@@ -504,7 +567,7 @@ int main() {
                 bool boarded = false;
                 if (g.cooldown <= 0.0f) {
                     for (const Ride& r : rideone) {
-                        if (r.phase != 0) continue;
+                        if (r.phase != 0 || r.breakdown) continue;
                         if (!CheckCollisionCircleRec(r.pos, boardRadius, {g.pos.x, g.pos.y, tileSize, tileSize})) continue;
 
                         int occupied = 0;
@@ -563,14 +626,16 @@ int main() {
         }
 
         DrawRectangleLinesEx({snappedPos.x, snappedPos.y, tileSize, tileSize}, 1.0f, LIGHTGRAY);
+        DrawText(TextFormat("Park name: %s", name.c_str()), 10, 10, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("Guests:%i/%i", guestcount, maxguests), 10, 20, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("--: %i", parkstars), 9, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("/"), 10, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("\\"), 10, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat(" |"), 9, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("%i $", coins), 10, 40, 1.0f, LIGHTGRAY);
-        DrawText(TextFormat(alarm.c_str()), GetMousePosition().x, GetMousePosition().y - 50.0f, 2.0f, RED);
-        DrawText(TextFormat(note.c_str()), GetMousePosition().x, GetMousePosition().y - 70.0f, 2.0f, LIGHTGRAY);
+        DrawText(alarm.c_str(), GetMousePosition().x, GetMousePosition().y - 70.0f, 2.0f, RED);
+        DrawText(note.c_str(), GetMousePosition().x, GetMousePosition().y - 50.0f, 2.0f, LIGHTGRAY);
+        if (saving) DrawText(TextFormat("Saving..."), 10, 50, 2.0f, RED);
         EndDrawing();
     }
 
