@@ -13,7 +13,24 @@
 #include <fstream>
 
 int main() {
-    InitWindow(1920, 1080, "AmusementLand");
+    std::string resolution = "";
+    int resolutionX = 1920;
+    int resolutionY = 1080;
+    std::ifstream resin("resolution.txt");
+    if (resin) {
+        std::getline(resin, resolution);
+        if (resolution.empty()) {
+            resolutionX = 1280;
+            resolutionY = 720;
+        } else if (resolution == "720p") {
+            resolutionX = 1280;
+            resolutionY = 720;
+        } else if (resolution == "1080p") {
+            resolutionX = 1920;
+            resolutionY = 1080;
+        }
+    }
+    InitWindow(resolutionX, resolutionY, "AmusementLand");
     SetTargetFPS(60);
 
     char textBuffer[64] = "name";
@@ -31,8 +48,8 @@ int main() {
             textBoxEditMode = !textBoxEditMode;
         }
 
-        DrawText("TAB to continue your last park or enter park name to enter or create a park", 10, 20, 20, BLACK);
-
+        DrawText("TAB to continue your last park or enter park name to enter or create a park\nF1 to change resolution (supported are 720p and 1080p), restart needed!", 10, 20, 20, BLACK);
+        DrawText(TextFormat("Resolution: %s", resolution.empty() ? "720p" : resolution.c_str()), 10, 70, 20, BLACK);
         EndDrawing();
 
         name = textBuffer;
@@ -48,6 +65,13 @@ int main() {
                 if (!lastpark.empty()) name = lastpark;
             }
             break;
+        }
+
+        if (IsKeyPressed(KEY_F1)) {
+            resolution = (resolution == "720p") ? "1080p" : "720p";
+            std::cout << "Resolution: " << resolution << std::endl;
+            std::ofstream lp("resolution.txt");
+            lp << resolution;
         }
 
         if (!textBoxEditMode && IsKeyPressed(KEY_ENTER)) break;
@@ -88,10 +112,12 @@ int main() {
     std::vector<Ride> rideone;
     std::vector<Vector2> entries;
     std::vector<Guest> guests;
+    std::vector<Vector2> shopone;
 
     bool bigtiles;
     bool pathmode = false;
     bool ridemode = false;
+    bool shopmode = false;
     bool entrymode = false;
     bool activealarm = false;
     bool spawnnewguest = false;
@@ -116,6 +142,8 @@ int main() {
     int entriestwo;
     int ridetilesone;
     int ridetilestwo;
+    int shoptilesone;
+    int shoptilestwo;
     int priceperpath;
     int spawnguest;
     int guestcount = 0;
@@ -148,6 +176,28 @@ int main() {
         }
         return -1;
     };
+    
+    auto saveGame = [&]() {
+        std::ofstream out(name + ".txt");
+        std::ofstream lastpark_out("lastpark.txt");
+
+        lastpark_out << lastpark;
+
+        out << coins << " " << parkstars << "\n";
+
+        out << paths.size() << "\n";
+        for (const Vector2& p : paths) out << p.x << " " << p.y << "\n";
+
+        out << entries.size() << "\n";
+        for (const Vector2& e : entries) out << e.x << " " << e.y << "\n";
+
+        out << shopone.size() << "\n";
+        for (const Vector2& s : shopone) out << s.x << " " << s.y << "\n";
+
+        out << rideone.size() << "\n";
+        for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
+    };
+
     std::cout << "Park name: " + name << std::endl;
     std::ifstream in(name + ".txt");
     if (in) {
@@ -156,26 +206,34 @@ int main() {
         in >> coins >> parkstars;
 
         in >> n;
-        for (size_t i = 0; i < n; i++) {
+        for (size_t i = 0; i < n && in; i++) {
             Vector2 p;
             in >> p.x >> p.y;
             paths.push_back(p);
         }
 
         in >> n;
-        for (size_t i = 0; i < n; i++) {
+        for (size_t i = 0; i < n && in; i++) {
             Vector2 e;
             in >> e.x >> e.y;
             entries.push_back(e);
         }
 
         in >> n;
-        for (size_t i = 0; i < n; i++) {
+        for (size_t i = 0; i < n && in; i++) {
+            Vector2 s;
+            in >> s.x >> s.y;
+            shopone.push_back(s);
+        }
+
+        in >> n;
+        for (size_t i = 0; i < n && in; i++) {
             Ride r;
             in >> r.pos.x >> r.pos.y;
             rideone.push_back(r);
         }
     }
+    in.close();
 
     while (!WindowShouldClose()) {
 
@@ -188,27 +246,38 @@ int main() {
         };
 
         bigtiles = IsKeyDown(KEY_LEFT_SHIFT);
+        bool ctrlDown = IsKeyDown(KEY_LEFT_CONTROL);
 
         if (IsKeyReleased(KEY_P)) {
             entrymode = false;
             ridemode = false;
+            shopmode = false;
             pathmode = !pathmode;
         }
 
         if (IsKeyReleased(KEY_R)) {
             entrymode = false;
             pathmode = false;
+            shopmode = false;
             ridemode = !ridemode;
         }
 
         if (IsKeyReleased(KEY_E)) {
             ridemode = false;
             pathmode = false;
+            shopmode = false;
             entrymode = !entrymode;
         }
 
+        if (IsKeyReleased(KEY_S) && !ctrlDown) {
+            ridemode = false;
+            pathmode = false;
+            entrymode = false;
+            shopmode = !shopmode;
+        }
+
         if (pathmode) {
-            note = "Left click to place path fields, right click to sell";
+            note = "Left click to place path fields (-10$), right click to sell (+5$), shift to place 4";
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 bool alreadyExists = false;
                 for (const Vector2& p : paths) {
@@ -235,6 +304,18 @@ int main() {
                         break;
                     }
                 }
+                for (const Vector2& s : shopone) {
+                    if (bigtiles) {
+                        if ((s.x == snappedPos.x - 20 && s.y == snappedPos.y - 20) || (s.x == snappedPos.x - 20 && s.y == snappedPos.y) || (s.x == snappedPos.x && s.y == snappedPos.y - 20)) {
+                            alreadyExists = true;
+                            break;
+                        }
+                    }
+                    if (s.x == snappedPos.x && s.y == snappedPos.y) {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
                 bool blockedByRide = tileHitsRide(snappedPos);
                 if (bigtiles) {
                     blockedByRide = blockedByRide
@@ -246,7 +327,12 @@ int main() {
                 if (blockedByRide) {
                     setAlarm("Not enough space.");
                 } else if (!alreadyExists) {
-                    if (coins >= 10) {
+                    if (bigtiles) {
+                        priceperpath = 40;
+                    } else {
+                        priceperpath = 10;
+                    }
+                    if (coins >= priceperpath) {
                         if (bigtiles) {
                             Vector2 rectone = {snappedPos.x - 20, snappedPos.y};
                             Vector2 recttwo = {snappedPos.x - 20, snappedPos.y - 20};
@@ -256,11 +342,6 @@ int main() {
                             paths.push_back(rectthree);
                         }
                         paths.push_back(snappedPos);
-                        if (bigtiles) {
-                            priceperpath = 40;
-                        } else {
-                            priceperpath = 10;
-                        }
                         coins -= priceperpath;
                     } else {
                         setAlarm("Not enough coins.");
@@ -281,6 +362,56 @@ int main() {
             }
         }
 
+        if (shopmode) {
+            note = "Left click to place shop fields (-50$), right click to sell (+25$)";
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                bool alreadyExists = false;
+                for (const Vector2& s : shopone) {
+                    if (s.x == snappedPos.x && s.y == snappedPos.y) {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+                for (const Vector2& e : entries) {
+                    if (e.x == snappedPos.x && e.y == snappedPos.y) {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+                for (const Vector2& p : paths) {
+                    if (p.x == snappedPos.x && p.y == snappedPos.y) {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+
+                bool blockedByRide = tileHitsRide(snappedPos);
+
+                if (blockedByRide) {
+                    setAlarm("Not enough space.");
+                } else if (!alreadyExists) {
+                    if (coins >= 50) {
+                        shopone.push_back(snappedPos);
+                        coins -= 50;
+                    } else {
+                        setAlarm("Not enough coins.");
+                    }
+                }
+            }
+
+            if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+                shoptilesone = shopone.size();
+                shopone.erase(
+                    std::remove_if(shopone.begin(), shopone.end(), [&](const Vector2& s) {
+                        return s.x == snappedPos.x && s.y == snappedPos.y;
+                    }),
+                    shopone.end()
+                );
+                shoptilestwo = shopone.size();
+                coins += (shoptilesone - shoptilestwo) * 25;
+            }
+        }
+
         if (entrymode) {
             note = "Left click to place entry fields, right click to sell";
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
@@ -293,6 +424,12 @@ int main() {
                 }
                 for (const Vector2& p : paths) {
                     if (p.x == snappedPos.x && p.y == snappedPos.y) {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+                for (const Vector2& s : shopone) {
+                    if (s.x == snappedPos.x && s.y == snappedPos.y) {
                         alreadyExists = true;
                         break;
                     }
@@ -349,6 +486,14 @@ int main() {
                         }
                     }
                 }
+                if (!blocked) {
+                    for (const Vector2& s : shopone) {
+                        if (CheckCollisionCircleRec(snappedPos, blockRadius, {s.x, s.y, tileSize, tileSize})) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                }
 
                 if (blocked) {
                     setAlarm("Not enough space.");
@@ -377,30 +522,14 @@ int main() {
             }
         }
 
-        if (IsKeyPressed(KEY_S)) {
+        if (ctrlDown && IsKeyPressed(KEY_S)) {
             saving = true;
-            std::ofstream out((name + ".txt"));
-            std::ofstream lastpark_out("lastpark.txt");
-
-            lastpark_out << lastpark;
-
-            out << coins << " " << parkstars << "\n";
-            out << paths.size() << "\n";
-
-            for (const Vector2& p : paths) out << p.x << " " << p.y << "\n";
-            out << entries.size() << "\n";
-
-            for (const Vector2& e : entries) out << e.x << " " << e.y << "\n";
-            out << rideone.size() << "\n";
-
-            for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
-
-            out.close();
+            saveGame();
             saving = false;
-
+            note = "Saved!";
         }
 
-        if (!ridemode && !pathmode && !entrymode) {
+        if (!ridemode && !pathmode && !entrymode && !shopmode && note != "Saved!" && note != "Fixed!") {
             note = "";
         }
 
@@ -462,9 +591,7 @@ int main() {
             }
 
             if (r.breakdown) {
-                if (!entrymode && !pathmode && !ridemode
-                    && IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE)
-                    && CheckCollisionPointCircle(mousePos, r.pos, rideOuter)) {
+                if (!entrymode && !shopmode && !pathmode && !ridemode && IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE) && CheckCollisionPointCircle(mousePos, r.pos, rideOuter)) {
                     r.breakdown = false;
                     r.breakdownTimer = 0.0f;
                     breakdownCooldown = breakdownMinGap;
@@ -625,6 +752,13 @@ int main() {
             DrawCircleV({g.pos.x + tileSize / 2.0f, g.pos.y + tileSize / 2.0f}, 6.0f, SKYBLUE);
         }
 
+        for (const Vector2 s : shopone) {
+            DrawRectangle(s.x, s.y, tileSize / 4, tileSize, SKYBLUE);
+            DrawRectangle(s.x + tileSize / 4, s.y, tileSize / 4, tileSize, WHITE);
+            DrawRectangle(s.x + 2 * (tileSize / 4), s.y, tileSize / 4, tileSize, SKYBLUE);
+            DrawRectangle(s.x + 3 * (tileSize / 4), s.y, tileSize / 4, tileSize, WHITE);
+        }
+
         DrawRectangleLinesEx({snappedPos.x, snappedPos.y, tileSize, tileSize}, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("Park name: %s", name.c_str()), 10, 10, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("Guests:%i/%i", guestcount, maxguests), 10, 20, 1.0f, LIGHTGRAY);
@@ -639,24 +773,7 @@ int main() {
         EndDrawing();
     }
 
-    std::ofstream out((name + ".txt"));
-    std::ofstream lastpark_out("lastpark.txt");
-
-    lastpark_out << lastpark;
-
-    out << coins << " " << parkstars << "\n";
-    out << paths.size() << "\n";
-
-    for (const Vector2& p : paths) out << p.x << " " << p.y << "\n";
-    out << entries.size() << "\n";
-
-    for (const Vector2& e : entries) out << e.x << " " << e.y << "\n";
-    out << rideone.size() << "\n";
-
-    for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
-
-    out.close();
-    lastpark_out.close();
+    saveGame();
     CloseWindow();
     return 0;
 }
