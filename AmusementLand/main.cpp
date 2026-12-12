@@ -16,7 +16,7 @@ int main() {
     std::string resolution = "";
     int resolutionX = 1920;
     int resolutionY = 1080;
-    std::ifstream resin("resolution.txt");
+    std::ifstream resin("resolution.amusetting");
     if (resin) {
         std::getline(resin, resolution);
         if (resolution.empty()) {
@@ -59,7 +59,7 @@ int main() {
         }
 
         if (IsKeyPressed(KEY_TAB)) {
-            std::ifstream in("lastpark.txt");
+            std::ifstream in("lastpark.amusetting");
             if (in) {
                 std::getline(in, lastpark);
                 if (!lastpark.empty()) name = lastpark;
@@ -70,7 +70,7 @@ int main() {
         if (IsKeyPressed(KEY_F1)) {
             resolution = (resolution == "720p") ? "1080p" : "720p";
             std::cout << "Resolution: " << resolution << std::endl;
-            std::ofstream lp("resolution.txt");
+            std::ofstream lp("resolution.amusetting");
             lp << resolution;
         }
 
@@ -178,8 +178,8 @@ int main() {
     };
     
     auto saveGame = [&]() {
-        std::ofstream out(name + ".txt");
-        std::ofstream lastpark_out("lastpark.txt");
+        std::ofstream out(name + ".amusave");
+        std::ofstream lastpark_out("lastpark.amusetting");
 
         lastpark_out << lastpark;
 
@@ -199,7 +199,7 @@ int main() {
     };
 
     std::cout << "Park name: " + name << std::endl;
-    std::ifstream in(name + ".txt");
+    std::ifstream in(name + ".amusave");
     if (in) {
         size_t n;
 
