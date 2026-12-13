@@ -108,6 +108,7 @@ int main() {
     float tileSize = 20.0f;
     float alarmTimer = 0.0f;
     float spawnTimer = 0.0f;
+    float noteTimer = 0.0f;
     float rideOneRadius = 30.0f;
     float rideTwoRadius = 50.0f;
     float rideThreeRadius = 50.0f;
@@ -161,6 +162,7 @@ int main() {
     int selectedride = 1;
     int selectedrideprice = 0;
     int selectedrideresellprice = 0;
+    int gamespeed = 1;
 
     std::string alarm;
     std::string note;
@@ -244,7 +246,6 @@ int main() {
         for (const Ride& r : ridethree) out << r.pos.x << " " << r.pos.y << "\n";
     };
 
-    std::cout << "Park name: " + name << std::endl;
     std::ifstream in(name + ".amusave");
     if (in) {
         size_t n;
@@ -299,6 +300,7 @@ int main() {
 
         Vector2 mousePos = GetMousePosition();
         float dt = GetFrameTime();
+        float simDt = dt * gamespeed;
 
         Vector2 snappedPos = {
             std::floor(mousePos.x / tileSize) * tileSize,
@@ -320,6 +322,14 @@ int main() {
             pathmode = false;
             shopmode = false;
             ridemode = !ridemode;
+        }
+
+        if (IsKeyReleased(KEY_UP) && gamespeed < 3) {
+            gamespeed++;
+        }
+
+        if (IsKeyReleased(KEY_DOWN) && gamespeed > 1) {
+            gamespeed--;
         }
 
         if (IsKeyReleased(KEY_RIGHT) && ridemode) {
@@ -653,7 +663,7 @@ int main() {
             DrawRectangleV(e, {tileSize, tileSize}, BLUE);
         }
 
-        spawnTimer += dt;
+        spawnTimer += simDt;
 
         std::uniform_int_distribution<> dis(0, 3);
         std::uniform_int_distribution<> shopChance(0, 2);
@@ -661,7 +671,7 @@ int main() {
         std::uniform_int_distribution<> breakdown(0, 29);
         std::uniform_int_distribution<> coinFlip(0, 1);
 
-        if (breakdownCooldown > 0.0f) breakdownCooldown -= dt;
+        if (breakdownCooldown > 0.0f) breakdownCooldown -= simDt;
         bool anyBroken = std::any_of(rideone.begin(), rideone.end(), [](const Ride& ride) {
             return ride.breakdown;
         });
@@ -690,14 +700,13 @@ int main() {
 
         auto updateRide = [&](auto& r, int capacity, float maxWait, float duration, int income, float outer, int repair, const char* text) {
     if (!r.breakdown && r.phase != 0 && breakdownCooldown <= 0.0f) {
-        r.breakdownTimer += dt;
+        r.breakdownTimer += simDt;
         if (r.breakdownTimer >= 1.0f) {
             r.breakdownTimer = 0.0f;
             if (breakdown(gen) == 0) {
                 r.breakdown = true;
                 anyBroken = true;
                 breakdownCooldown = breakdownMinGap;
-                std::cout << "A ride has a breakdown!" << std::endl;
                 setAlarm(text);
             }
         }
@@ -709,13 +718,19 @@ int main() {
             r.breakdownTimer = 0.0f;
             breakdownCooldown = breakdownMinGap;
             coins -= repair;
+            noteTimer = 0.0f;
             note = "Fixed!";
-            std::cout << "A breakdown has been resolved!" << std::endl;
         }
         return;
     }
 
-    r.timer += dt;
+    noteTimer += dt;
+
+    if (noteTimer >= 3.0f) {
+        note = "";
+    }
+
+    r.timer += simDt;
 
     if (r.phase == 0) {
         int walking = 0;
@@ -739,7 +754,7 @@ int main() {
             r.timer = 0.0f;
         }
     } else {
-        r.angle += 1.5f * dt;
+        r.angle += 1.5f * simDt;
         if (r.timer >= duration) {
             for (Guest& g : guests) {
                 if (g.state == 3 && g.ridePos.x == r.pos.x && g.ridePos.y == r.pos.y) {
@@ -799,7 +814,7 @@ for (Ride& r : ridethree) updateRide(r, rideThreeCapacity, rideThreeMaxWait, rid
         float guestSpeed = 30.0f;
 
         for (Guest& g : guests) {
-            if (g.cooldown > 0.0f) g.cooldown -= dt;
+            if (g.cooldown > 0.0f) g.cooldown -= simDt;
 
             int rideIdx = (g.state >= 1) ? findRide(g.ridePos) : -1;
             if (g.state >= 1 && rideIdx < 0) {
@@ -835,9 +850,9 @@ for (Ride& r : ridethree) updateRide(r, rideThreeCapacity, rideThreeMaxWait, rid
             }
 
 
-            if (g.shopCooldown > 0.0f) g.shopCooldown -= dt;
+            if (g.shopCooldown > 0.0f) g.shopCooldown -= simDt;
             if (g.shopWait > 0.0f) {
-                g.shopWait -= dt;
+                g.shopWait -= simDt;
                 continue;
             }
 
@@ -959,6 +974,7 @@ for (Ride& r : ridethree) updateRide(r, rideThreeCapacity, rideThreeMaxWait, rid
         DrawText(TextFormat("\\"), 10, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat(" |"), 9, 30, 1.0f, LIGHTGRAY);
         DrawText(TextFormat("%i $", coins), 10, 40, 1.0f, LIGHTGRAY);
+        DrawText(TextFormat("Game speed: %i", gamespeed), 10, 50, 1.0f, LIGHTGRAY);
         DrawText(alarm.c_str(), GetMousePosition().x, GetMousePosition().y - 70.0f, 2.0f, RED);
         DrawText(note.c_str(), GetMousePosition().x, GetMousePosition().y - 50.0f, 2.0f, LIGHTGRAY);
         if (saving) DrawText(TextFormat("Saving..."), 10, 50, 2.0f, RED);
