@@ -11,7 +11,7 @@ For Debian based distros (like Mint or Ubuntu):
 
 For Fedora based distros (like Nobara or Bazzite):
 1. Download the .rpm
-2. Double click the file to install.
+2. Double click the file to install or go into a terminal and run sudo dnf install ./path-to-.rpm/.
 
 For Arch based Distros (like CachyOS or EndeavourOS):
 1. Download the .tar.gz
