@@ -5,7 +5,6 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
-#include <charconv>
 #include <iostream>
 #include <ostream>
 #include <string>
@@ -13,13 +12,14 @@
 #include <fstream>
 
 int main() {
-    InitWindow(0, 0, "AmusementLand");
+    InitWindow(1280, 720, "AmusementLand");
+    ToggleBorderlessWindowed();
     SetTargetFPS(60);
 
     char textBuffer[64] = "name";
     bool textBoxEditMode = true;
 
-    std::string lastpark = "";
+    std::string lastpark;
     std::string name = "mypark";
     Rectangle nameedit = { 280, 180, 240, 40 };
 
@@ -45,13 +45,16 @@ int main() {
             if (in) {
                 std::getline(in, lastpark);
                 if (!lastpark.empty()) name = lastpark;
-            } else {
-                name = "New Park";
             }
             break;
         }
 
-        if (!textBoxEditMode && IsKeyPressed(KEY_ENTER)) break;
+        if (IsKeyPressed(KEY_ENTER)) {
+            if (name.empty()) {
+                name = "mypark";
+            }
+            break;
+        }
     }
     if (WindowShouldClose()) { CloseWindow(); return 0; }
 
@@ -109,7 +112,6 @@ int main() {
     bool shopmode = false;
     bool entrymode = false;
     bool activealarm = false;
-    bool spawnnewguest = false;
     bool saving = false;
     float tileSize = 20.0f;
     float alarmTimer = 0.0f;
@@ -137,8 +139,6 @@ int main() {
     int pathtilestwo;
     int entriesone;
     int entriestwo;
-    int ridetilesone;
-    int ridetilestwo;
     int ridetilesonefirst;
     int ridetilestwofirst;
     int ridetilesonesecond;
@@ -158,9 +158,9 @@ int main() {
     int selectedrideprice = 0;
     int selectedrideresellprice = 0;
 
-    std::string alarm = "";
-    std::string note = "";
-    std::string ridename = "";
+    std::string alarm;
+    std::string note;
+    std::string ridename;
 
     lastpark = name;
 

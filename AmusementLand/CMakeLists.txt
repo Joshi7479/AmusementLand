@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(amusementland VERSION 0.2.0 LANGUAGES C CXX)
+project(amusementland VERSION 0.2.7 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,11 +48,17 @@ include(GNUInstallDirs)
 install(TARGETS amusementland
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
+install(FILES AmusementLand.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+install(FILES amusementland.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+
 
 set(CPACK_PACKAGE_NAME "amusementland")
 set(CPACK_PACKAGE_VENDOR "Joshi7479")
 set(CPACK_PACKAGE_CONTACT "Joshi7479@proton.me")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A free, open source game inspired by RollerCoasterTycoon.")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A free, open source game inspired by RollerCoasterTycoon")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_FILE_NAME
         "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_PROCESSOR}")

@@ -1,0 +1,12 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+Type=Application
+Name=Amusement Land
+GenericName=2D Sandbox Game
+Comment=A simple game, inspired by RollerCoasterTycoon.
+Exec=amusementland %U
+Terminal=false
+Categories=Games;
+Icon=amusementland
+Keywords=games;
+StartupNotify=false
