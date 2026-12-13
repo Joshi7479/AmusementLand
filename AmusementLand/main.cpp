@@ -80,16 +80,7 @@ int main() {
         float shopCooldown = 0.0f;
     };
 
-    struct RideOne {
-        Vector2 pos;
-        float angle = 0.0f;
-        float timer = 0.0f;
-        float breakdownTimer = 0.0f;
-        int phase = 0;
-        bool breakdown = false;
-    };
-
-    struct RideTwo {
+    struct Ride {
         Vector2 pos;
         float angle = 0.0f;
         float timer = 0.0f;
@@ -100,8 +91,9 @@ int main() {
 
     std::vector<Vector2> paths;
     std::vector<Vector2> bigpaths;
-    std::vector<RideOne> rideone;
-    std::vector<RideTwo> ridetwo;
+    std::vector<Ride> rideone;
+    std::vector<Ride> ridetwo;
+    std::vector<Ride> ridethree;
     std::vector<Vector2> entries;
     std::vector<Guest> guests;
     std::vector<Vector2> shopone;
@@ -118,22 +110,30 @@ int main() {
     float spawnTimer = 0.0f;
     float rideOneRadius = 30.0f;
     float rideTwoRadius = 50.0f;
+    float rideThreeRadius = 50.0f;
     float breakdownCooldown = 30.0f;
     const float breakdownMinGap = 45.0f;
     const float rideOneOuter = 40.0f;
     const float rideTwoOuter = 60.0f;
+    const float rideThreeOuter = 60.0f;
     const float blockRadiusOne = rideOneOuter - 1.0f;
     const float boardRadiusOne = rideOneOuter + 2.0f;
     const float blockRadiusTwo = rideTwoOuter - 1.0f;
     const float boardRadiusTwo = rideTwoOuter + 2.0f;
+    const float blockRadiusThree = rideThreeOuter - 1.0f;
+    const float boardRadiusThree = rideThreeOuter + 2.0f;
     const int rideOneCapacity = 4;
     const int rideTwoCapacity = 8;
+    const int rideThreeCapacity = 8;
     const int rideOneIncomePerGuest = 5;
     const int rideTwoIncomePerGuest = 10;
+    const int rideThreeIncomePerGuest = 10;
     const float rideOneDuration = 10.0f;
     const float rideOneMaxWait = 10.0f;
     const float rideTwoDuration = 10.0f;
     const float rideTwoMaxWait = 10.0f;
+    const float rideThreeDuration = 10.0f;
+    const float rideThreeMaxWait = 10.0f;
     int coins = 500;
     int pathtilesone;
     int pathtilestwo;
@@ -143,12 +143,16 @@ int main() {
     int ridetilestwofirst;
     int ridetilesonesecond;
     int ridetilestwosecond;
+    int ridetilesthreefirst;
+    int ridetilesthreesecond;
     int shoptilesone;
     int shoptilestwo;
     int priceone = 160;
     int pricetwo = 300;
+    int pricethree = 360;
     int resellpriceone = 120;
     int resellpricetwo = 240;
+    int resellpricethree = 300;
     int priceperpath;
     int spawnguest;
     int guestcount = 0;
@@ -175,11 +179,14 @@ int main() {
 
     auto tileHitsRide = [&](Vector2 t) {
         Rectangle rec = {t.x, t.y, tileSize, tileSize};
-        for (const RideOne& r : rideone) {
+        for (const Ride& r : rideone) {
             if (CheckCollisionCircleRec(r.pos, blockRadiusOne, rec)) return true;
         }
-        for (const RideTwo& r : ridetwo) {
+        for (const Ride& r : ridetwo) {
             if (CheckCollisionCircleRec(r.pos, blockRadiusTwo, rec)) return true;
+        }
+        for (const Ride& r : ridethree) {
+            if (CheckCollisionCircleRec(r.pos, blockRadiusThree, rec)) return true;
         }
         return false;
     };
@@ -191,6 +198,9 @@ int main() {
         for (size_t i = 0; i < ridetwo.size(); i++) {
             if (ridetwo[i].pos.x == p.x && ridetwo[i].pos.y == p.y) return (int)(rideone.size() + i);
         }
+        for (size_t i = 0; i < ridethree.size(); i++) {
+            if (ridethree[i].pos.x == p.x && ridethree[i].pos.y == p.y) return (int)(rideone.size() + ridetwo.size() + i);
+        }
         return -1;
     };
 
@@ -199,6 +209,12 @@ int main() {
             if (shopone[i].x == p.x && rideone[i].pos.y == p.y) return (int)i;
         }
         return -1;
+    };
+
+    auto rideThreeRadiusOf = [&](const Ride& r) {
+        if (r.phase == 0) return rideThreeRadius;
+        float s = std::sin(2.0f * PI * r.timer / rideThreeDuration);
+        return rideThreeRadius - 20.0f * s * s;
     };
 
     auto saveGame = [&]() {
@@ -219,10 +235,13 @@ int main() {
         for (const Vector2& s : shopone) out << s.x << " " << s.y << "\n";
 
         out << rideone.size() << "\n";
-        for (const RideOne& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
+        for (const Ride& r : rideone) out << r.pos.x << " " << r.pos.y << "\n";
 
         out << ridetwo.size() << "\n";
-        for (const RideTwo& r : ridetwo) out << r.pos.x << " " << r.pos.y << "\n";
+        for (const Ride& r : ridetwo) out << r.pos.x << " " << r.pos.y << "\n";
+
+        out << ridethree.size() << "\n";
+        for (const Ride& r : ridethree) out << r.pos.x << " " << r.pos.y << "\n";
     };
 
     std::cout << "Park name: " + name << std::endl;
@@ -255,16 +274,23 @@ int main() {
 
         in >> n;
         for (size_t i = 0; i < n && in; i++) {
-            RideOne r;
+            Ride r;
             in >> r.pos.x >> r.pos.y;
             rideone.push_back(r);
         }
 
         in >> n;
         for (size_t i = 0; i < n && in; i++) {
-            RideTwo r;
+            Ride r;
             in >> r.pos.x >> r.pos.y;
             ridetwo.push_back(r);
+        }
+
+        in >> n;
+        for (size_t i = 0; i < n && in; i++) {
+            Ride r;
+            in >> r.pos.x >> r.pos.y;
+            ridethree.push_back(r);
         }
     }
     in.close();
@@ -297,7 +323,7 @@ int main() {
         }
 
         if (IsKeyReleased(KEY_RIGHT) && ridemode) {
-            if (selectedride < 2) {
+            if (selectedride < 3) {
                 selectedride++;
             }
         }
@@ -320,6 +346,10 @@ int main() {
             pathmode = false;
             entrymode = false;
             shopmode = !shopmode;
+        }
+
+        if (IsKeyReleased(KEY_C)) {
+            coins += 100;
         }
 
         if (pathmode) {
@@ -515,11 +545,15 @@ int main() {
                 ridename = "Large merry-go-round";
                 selectedrideprice = pricetwo;
                 selectedrideresellprice = resellpricetwo;
+            } else if (selectedride == 3) {
+                ridename = "Special merry-go-round";
+                selectedrideprice = pricethree;
+                selectedrideresellprice = resellpricethree;
             }
             note = "Left click to place attractions, right click to sell, Arrow left and right to change selected ride\nCurrent: " + ridename + " Price: " + std::to_string(selectedrideprice) + "$ Sells for: " + std::to_string(selectedrideresellprice) + "$";
             if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
                 bool blocked = false;
-                float radius = selectedride == 1 ? blockRadiusOne : blockRadiusTwo;
+                float radius = selectedride == 1 ? blockRadiusOne : (selectedride == 2 ? blockRadiusTwo : blockRadiusThree);
                 for (const Vector2& e : entries) {
                     if (CheckCollisionCircleRec(snappedPos, radius, {e.x, e.y, tileSize, tileSize})) blocked = true;
                 }
@@ -529,11 +563,14 @@ int main() {
                 for (const Vector2& s : shopone) {
                     if (CheckCollisionCircleRec(snappedPos, radius, {s.x, s.y, tileSize, tileSize})) blocked = true;
                 }
-                for (const RideOne& r : rideone) {
+                for (const Ride& r : rideone) {
                     if (CheckCollisionCircles(snappedPos, radius, r.pos, blockRadiusOne)) blocked = true;
                 }
-                for (const RideTwo& r : ridetwo) {
+                for (const Ride& r : ridetwo) {
                     if (CheckCollisionCircles(snappedPos, radius, r.pos, blockRadiusTwo)) blocked = true;
+                }
+                for (const Ride& r : ridethree) {
+                    if (CheckCollisionCircles(snappedPos, radius, r.pos, blockRadiusThree)) blocked = true;
                 }
 
                 if (blocked) {
@@ -541,15 +578,21 @@ int main() {
                 } else if (coins < selectedrideprice) {
                     setAlarm("Not enough coins!");
                 } else if (selectedride == 1) {
-                    RideOne nro;
+                    Ride nro;
                     nro.pos = snappedPos;
                     rideone.push_back(nro);
                     coins -= selectedrideprice;
                     parkstars++;
                 } else if (selectedride == 2) {
-                    RideTwo nrt;
+                    Ride nrt;
                     nrt.pos = snappedPos;
                     ridetwo.push_back(nrt);
+                    coins -= selectedrideprice;
+                    parkstars++;
+                } else if (selectedride == 3) {
+                    Ride nrth;
+                    nrth.pos = snappedPos;
+                    ridethree.push_back(nrth);
                     coins -= selectedrideprice;
                     parkstars++;
                 }
@@ -558,24 +601,33 @@ int main() {
             if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
                 ridetilesonefirst = rideone.size();
                 ridetilestwofirst = ridetwo.size();
+                ridetilesthreefirst = ridethree.size();
                 rideone.erase(
-                    std::remove_if(rideone.begin(), rideone.end(), [&](const RideOne& r) {
+                    std::remove_if(rideone.begin(), rideone.end(), [&](const Ride& r) {
                         return CheckCollisionPointCircle(mousePos, r.pos, rideOneOuter);
                     }),
                     rideone.end()
                 );
                 ridetwo.erase(
-                    std::remove_if(ridetwo.begin(), ridetwo.end(), [&](const RideTwo& r) {
+                    std::remove_if(ridetwo.begin(), ridetwo.end(), [&](const Ride& r) {
                         return CheckCollisionPointCircle(mousePos, r.pos, rideTwoOuter);
                     }),
                     ridetwo.end()
                 );
+                ridethree.erase(
+                    std::remove_if(ridethree.begin(), ridethree.end(), [&](const Ride& r) {
+                        return CheckCollisionPointCircle(mousePos, r.pos, rideThreeOuter);
+                    }),
+                    ridethree.end()
+                );
                 ridetilesonesecond = rideone.size();
                 ridetilestwosecond = ridetwo.size();
+                ridetilesthreesecond = ridethree.size();
 
                 coins += (ridetilesonefirst - ridetilesonesecond) * resellpriceone;
                 coins += (ridetilestwofirst - ridetilestwosecond) * resellpricetwo;
-                parkstars -= (ridetilesonefirst - ridetilesonesecond) + (ridetilestwofirst - ridetilestwosecond);
+                coins += (ridetilesthreefirst - ridetilesthreesecond) * resellpricethree;
+                parkstars -= (ridetilesonefirst - ridetilesonesecond) + (ridetilestwofirst - ridetilestwosecond) + (ridetilesthreefirst - ridetilesthreesecond);
             }
         }
 
@@ -610,7 +662,7 @@ int main() {
         std::uniform_int_distribution<> coinFlip(0, 1);
 
         if (breakdownCooldown > 0.0f) breakdownCooldown -= dt;
-        bool anyBroken = std::any_of(rideone.begin(), rideone.end(), [](const RideOne& ride) {
+        bool anyBroken = std::any_of(rideone.begin(), rideone.end(), [](const Ride& ride) {
             return ride.breakdown;
         });
         std::uniform_real_distribution<float> spreadDist(-20.0f, 20.0f);
@@ -703,10 +755,11 @@ int main() {
     }
 };
 
-for (RideOne& r : rideone) updateRide(r, rideOneCapacity, rideOneMaxWait, rideOneDuration, rideOneIncomePerGuest, rideOneOuter, 5, "A small merry-go-round has a breakdown! Repair it with a middle click (-5$)!");
-for (RideTwo& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTwoDuration, rideTwoIncomePerGuest, rideTwoOuter, 10, "A large merry-go-round has a breakdown! Repair it with a middle click (-10$)!");
+for (Ride& r : rideone) updateRide(r, rideOneCapacity, rideOneMaxWait, rideOneDuration, rideOneIncomePerGuest, rideOneOuter, 5, "A small merry-go-round has a breakdown! Repair it with a middle click (-5$)!");
+for (Ride& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTwoDuration, rideTwoIncomePerGuest, rideTwoOuter, 10, "A large merry-go-round has a breakdown! Repair it with a middle click (-10$)!");
+for (Ride& r : ridethree) updateRide(r, rideThreeCapacity, rideThreeMaxWait, rideThreeDuration, rideThreeIncomePerGuest, rideThreeOuter, 15, "A special merry-go-round has a breakdown! Repair it with a middle click (-15$)!");
 
-        for (const RideOne& r : rideone) {
+        for (const Ride& r : rideone) {
             DrawCircleV(r.pos, rideOneOuter, r.breakdown ? RED : YELLOW);
             DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
             for (int i = 0; i < 4; i++) {
@@ -718,7 +771,7 @@ for (RideTwo& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTw
             }
         }
 
-        for (const RideTwo& r : ridetwo) {
+        for (const Ride& r : ridetwo) {
             DrawCircleV(r.pos, rideTwoOuter, r.breakdown ? RED : YELLOW);
             DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
             for (int i = 0; i < 8; i++) {
@@ -727,6 +780,19 @@ for (RideTwo& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTw
                 float gondolaY = r.pos.y + std::sin(currentAngle) * rideTwoRadius;
 
                 DrawCircleV({gondolaX, gondolaY}, 10.0f, GREEN);
+            }
+        }
+
+        for (const Ride& r : ridethree) {
+            DrawCircleV(r.pos, rideThreeOuter, r.breakdown ? RED : YELLOW);
+            DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
+            float radius = rideThreeRadiusOf(r);
+            for (int i = 0; i < 8; i++) {
+                float currentAngle = r.angle + i * (PI / 4.0f);
+                float gondolaX = r.pos.x + std::cos(currentAngle) * radius;
+                float gondolaY = r.pos.y + std::sin(currentAngle) * radius;
+
+                DrawCircleV({gondolaX, gondolaY}, 10.0f, BLUE);
             }
         }
 
@@ -743,9 +809,25 @@ for (RideTwo& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTw
 
 
             if (g.state == 3) {
-                bool large = rideIdx >= (int)rideone.size();
-                float a = (large ? ridetwo[rideIdx - rideone.size()].angle : rideone[rideIdx].angle) + g.seat * (2.0f * PI / (large ? rideTwoCapacity : rideOneCapacity));
-                float radius = large ? rideTwoRadius : rideOneRadius;
+                int oneCount = (int)rideone.size();
+                int twoCount = (int)ridetwo.size();
+                float angle;
+                float radius;
+                int capacity;
+                if (rideIdx < oneCount) {
+                    angle = rideone[rideIdx].angle;
+                    radius = rideOneRadius;
+                    capacity = rideOneCapacity;
+                } else if (rideIdx < oneCount + twoCount) {
+                    angle = ridetwo[rideIdx - oneCount].angle;
+                    radius = rideTwoRadius;
+                    capacity = rideTwoCapacity;
+                } else {
+                    angle = ridethree[rideIdx - oneCount - twoCount].angle;
+                    radius = rideThreeRadiusOf(ridethree[rideIdx - oneCount - twoCount]);
+                    capacity = rideThreeCapacity;
+                }
+                float a = angle + g.seat * (2.0f * PI / capacity);
                 g.pos.x = g.ridePos.x + std::cos(a) * radius - tileSize / 2.0f;
                 g.pos.y = g.ridePos.y + std::sin(a) * radius - tileSize / 2.0f;
                 g.target = g.pos;
@@ -820,6 +902,7 @@ for (RideTwo& r : ridetwo) updateRide(r, rideTwoCapacity, rideTwoMaxWait, rideTw
                     };
                     tryBoard(rideone, boardRadiusOne, rideOneCapacity);
                     if (!boarded) tryBoard(ridetwo, boardRadiusTwo, rideTwoCapacity);
+                    if (!boarded) tryBoard(ridethree, boardRadiusThree, rideThreeCapacity);
                 }
                 if (boarded) continue;
 
