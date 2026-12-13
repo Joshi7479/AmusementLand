@@ -1,2 +1,30 @@
 # AmusementLand
-A free, opensource Game, inspired by RollerCoaster Tycoon: Build your own amusement park. 
+A free, opensource Game, inspired by RollerCoasterTycoon: Build your own amusement park. 
+
+Controls:
+-R to start placing / deleting rides and the arrow keys left and right to choose the ride
+-S to start placing / deleting shops
+-P to start placing / deleting paths
+-E to start placing / deleting entries
+-CTRL + S to save the game (Also saves automaticaly when you close the game)
+-Use the arrow keys up and down to speed up the game or slow it down.
+
+-In these edit modes use left click to place and right click to sell
+-ESC to exit
+
+How to play?
+- Use the controls above to build your own amusement park:
+- Start with some paths and one or two rides.
+- If there is a entry with path next to it, guests can spawn on it.
+- If there is no entry there will be no guests and no income.
+- If guests ride attractions or go to shops they will spent some money.
+
+Enjoy!
+
+Screenshots:
+
+<img width="1920" height="1080" alt="Screenshot_20261213_172908" src="https://github.com/user-attachments/assets/ff9b8cfc-6286-4b71-95ff-6d015db1cf0a" />
+
+<img width="1920" height="1080" alt="Screenshot_20261213_174315" src="https://github.com/user-attachments/assets/7d7cf4e5-a84a-45c1-95ac-c3b547efb280" />
+
+Made by Joshi7479 in C++ with raylib.
