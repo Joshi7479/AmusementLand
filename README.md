@@ -1,6 +1,25 @@
 # AmusementLand
 A free, opensource Game, inspired by RollerCoasterTycoon: Build your own amusement park. 
 
+How to install?
+
+For Debian based distros (like Mint or Ubuntu):
+1. Download the .deb.
+2. Open a Terminal in the directory where the .deb is.
+3. Execute: sudo apt install {file-name.deb}
+4. Ready!
+
+For Fedora based distros (like Nobara or Bazzite):
+1. Download the .rpm
+2. Double click the file to install.
+
+For Arch based Distros (like CachyOS or EndeavourOS):
+1. Download the .tar.gz
+2. Extract it into a new directory.
+3. Open a terminal in the new directory.
+4. Execute make.
+5. -> sudo make install.
+
 Controls:
 -R to start placing / deleting rides and the arrow keys left and right to choose the ride
 -S to start placing / deleting shops
@@ -8,7 +27,6 @@ Controls:
 -E to start placing / deleting entries
 -CTRL + S to save the game (Also saves automaticaly when you close the game)
 -Use the arrow keys up and down to speed up the game or slow it down.
-
 -In these edit modes use left click to place and right click to sell
 -ESC to exit
 
