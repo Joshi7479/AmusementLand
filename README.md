@@ -1,5 +1,6 @@
 # AmusementLand
 A free, opensource Game, inspired by RollerCoasterTycoon: Build your own amusement park. 
+
 <img width="256" height="256" alt="amusementland" src="https://github.com/user-attachments/assets/1bbf088e-8ace-4478-941e-b619836e2e8b" />
 
 How to install?
