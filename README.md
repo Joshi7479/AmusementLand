@@ -6,6 +6,7 @@ A free, opensource Game, inspired by RollerCoasterTycoon: Build your own amuseme
 How to install?
 
 For Debian based distros (like Mint or Ubuntu):
+!Requires relativly new dependencies (Debian 13)!
 1. Download the .deb.
 2. Open a Terminal in the directory where the .deb is.
 3. Execute: sudo apt install {file-name.deb}
