@@ -1,0 +1,151 @@
+#include "guests.h"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "rides.h"
+
+namespace {
+
+void followRide(Guest& g, const Ride& r) {
+    const float angle = r.angle + g.seat * (2.0f * PI / specOf(r.type).capacity);
+    const float radius = seatRadiusOf(r);
+    g.pos.x = g.ridePos.x + std::cos(angle) * radius - TILE_SIZE / 2.0f;
+    g.pos.y = g.ridePos.y + std::sin(angle) * radius - TILE_SIZE / 2.0f;
+    g.target = g.pos;
+}
+
+bool nextToShop(const World& world, const Guest& g) {
+    for (const Vector2& s : world.shops) {
+        const bool horizontal = s.y == g.pos.y && std::fabs(s.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = s.x == g.pos.x && std::fabs(s.y - g.pos.y) == TILE_SIZE;
+        if (horizontal || vertical) return true;
+    }
+    return false;
+}
+
+bool tryBoard(World& world, Guest& g) {
+    const Rectangle rec = {g.pos.x, g.pos.y, TILE_SIZE, TILE_SIZE};
+    
+    for (RideType type : ALL_RIDE_TYPES) {
+        for (const Ride& r : world.rides) {
+            if (r.type != type || r.phase != 0 || r.breakdown) continue;
+            if (!CheckCollisionCircleRec(r.pos, boardRadius(type), rec)) continue;
+
+            const auto occupied = std::count_if(world.guests.begin(), world.guests.end(), [&](const Guest& o) {
+                return o.state != GuestState::Walking && o.ridePos.x == r.pos.x && o.ridePos.y == r.pos.y;
+            });
+
+            if (occupied < specOf(type).capacity && world.randomInt(0, 1) == 1) {
+                std::uniform_real_distribution<float> spread(-20.0f, 20.0f);
+                g.state = GuestState::ToRide;
+                g.ridePos = r.pos;
+                g.exitTile = g.pos;
+                g.target = {r.pos.x - TILE_SIZE / 2.0f + spread(world.rng),
+                            r.pos.y - TILE_SIZE / 2.0f + spread(world.rng)};
+                return true;
+            }
+            break;
+        }
+    }
+    return false;
+}
+
+void chooseNextTile(World& world, Guest& g) {
+    const Vector2 neighbors[] = {
+        {g.pos.x + TILE_SIZE, g.pos.y},
+        {g.pos.x - TILE_SIZE, g.pos.y},
+        {g.pos.x, g.pos.y + TILE_SIZE},
+        {g.pos.x, g.pos.y - TILE_SIZE}
+    };
+
+    std::vector<Vector2> forward;
+    std::vector<Vector2> all;
+    for (const Vector2& dir : neighbors) {
+        for (const Vector2& p : world.paths) {
+            if (p.x != dir.x || p.y != dir.y) continue;
+            all.push_back(p);
+            if (p.x != g.lastTile.x || p.y != g.lastTile.y) forward.push_back(p);
+        }
+    }
+
+    g.lastTile = g.pos;
+
+    if (!forward.empty()) {
+        g.target = forward[world.randomInt(0, static_cast<int>(forward.size()) - 1)];
+    } else if (!all.empty()) {
+        g.target = all.back();
+    }
+}
+
+void updateGuest(World& world, Guest& g, float simDt) {
+    if (g.cooldown > 0.0f) g.cooldown -= simDt;
+
+    if (g.state != GuestState::Walking) {
+        const Ride* ride = findRide(world, g.ridePos);
+        if (!ride) {
+            g.state = GuestState::Walking;
+            g.target = g.exitTile;
+        } else if (g.state == GuestState::Riding) {
+            followRide(g, *ride);
+            return;
+        }
+    }
+
+    if (g.shopCooldown > 0.0f) g.shopCooldown -= simDt;
+    if (g.shopWait > 0.0f) {
+        g.shopWait -= simDt;
+        return;
+    }
+
+    const float dx = g.target.x - g.pos.x;
+    const float dy = g.target.y - g.pos.y;
+    const float dist = std::sqrt(dx * dx + dy * dy);
+    const float step = GUEST_SPEED * simDt;
+
+    if (dist > std::max(2.0f, step)) {
+        g.pos.x += (dx / dist) * step;
+        g.pos.y += (dy / dist) * step;
+        return;
+    }
+
+    g.pos = g.target;
+
+    if (g.state == GuestState::ToRide) {
+        g.state = GuestState::Waiting;
+        return;
+    }
+    if (g.state == GuestState::Waiting) return;
+
+    if (g.shopCooldown <= 0.0f && nextToShop(world, g) && world.randomInt(0, 2) == 0) {
+        g.shopWait = 2.0f;
+        g.shopCooldown = 15.0f;
+        world.coins += world.randomInt(5, 10);
+        return;
+    }
+
+    if (g.cooldown <= 0.0f && tryBoard(world, g)) return;
+
+    chooseNextTile(world, g);
+}
+
+}
+
+void spawnGuests(World& world, float simDt) {
+    world.spawnTimer += simDt;
+
+    if (world.spawnTimer < SPAWN_INTERVAL) return;
+    if (static_cast<int>(world.guests.size()) >= world.guestLimit()) return;
+
+    if (!world.entries.empty() && world.randomInt(0, 3) == 1) {
+        const Vector2 start = world.entries[0];
+        world.guests.push_back({start, start, start});
+        world.coins += ENTRY_FEE;
+    }
+    world.spawnTimer = 0.0f;
+}
+
+void updateGuests(World& world, float simDt) {
+    for (Guest& g : world.guests) updateGuest(world, g, simDt);
+}

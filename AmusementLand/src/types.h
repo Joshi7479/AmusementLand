@@ -1,0 +1,40 @@
+#pragma once
+#include "raylib.h"
+
+enum class RideType { Small, Large, Special, SpecialXL };
+
+inline constexpr int RIDE_TYPE_COUNT = 4;
+inline constexpr RideType ALL_RIDE_TYPES[] = {
+    RideType::Small, RideType::Large, RideType::Special, RideType::SpecialXL
+};
+
+enum class GuestState {
+    Walking, 
+    ToRide,
+    Waiting,
+    toExit,
+    Riding
+};
+
+struct Guest {
+    Vector2 pos;
+    Vector2 target;
+    Vector2 lastTile;
+    GuestState state = GuestState::Walking;
+    Vector2 ridePos = {0, 0};
+    Vector2 exitTile = {0, 0};
+    int seat = 0;
+    float cooldown = 0.0f;
+    float shopWait = 0.0f;
+    float shopCooldown = 0.0f;
+};
+
+struct Ride {
+    RideType type;
+    Vector2 pos;
+    float angle = 0.0f;
+    float timer = 0.0f;
+    float breakdownTimer = 0.0f;
+    int phase = 0;
+    bool breakdown = false;
+};

@@ -1,0 +1,169 @@
+#include "build.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+namespace {
+
+bool contains(const std::vector<Vector2>& tiles, Vector2 tile) {
+    return std::any_of(tiles.begin(), tiles.end(), [&](const Vector2& t) {
+        return t.x == tile.x && t.y == tile.y;
+    });
+}
+
+bool isOccupied(const World& world, Vector2 tile) {
+    return contains(world.paths, tile) || contains(world.entries, tile) || contains(world.shops, tile);
+}
+
+bool tileHitsRide(const World& world, Vector2 tile) {
+    const Rectangle rec = {tile.x, tile.y, TILE_SIZE, TILE_SIZE};
+    return std::any_of(world.rides.begin(), world.rides.end(), [&](const Ride& r) {
+        return CheckCollisionCircleRec(r.pos, blockRadius(r.type), rec);
+    });
+}
+    
+void placeTiles(World& world, std::vector<Vector2>& target, const std::vector<Vector2>& tiles, int price) {
+    bool occupied = false;
+    for (const Vector2& t : tiles) {
+        if (tileHitsRide(world, t)) {
+            world.setAlarm("Not enough space!");
+            return;
+        }
+        if (isOccupied(world, t)) occupied = true;
+    }
+    if (occupied) return;
+
+    if (world.coins < price) {
+        world.setAlarm("Not enough coins!");
+        return;
+    }
+    target.insert(target.end(), tiles.begin(), tiles.end());
+    world.coins -= price;
+}
+
+void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refund) {
+    const auto end = std::remove_if(tiles.begin(), tiles.end(), [&](const Vector2& t) {
+        return t.x == tile.x && t.y == tile.y;
+    });
+    world.coins += static_cast<int>(tiles.end() - end) * refund;
+    tiles.erase(end, tiles.end());
+}
+
+bool rideFits(const World& world, RideType type, Vector2 pos) {
+    const float radius = blockRadius(type);
+
+    for (const auto* tiles : {&world.paths, &world.entries, &world.shops}) {
+        for (const Vector2& t : *tiles) {
+            if (CheckCollisionCircleRec(pos, radius, {t.x, t.y, TILE_SIZE, TILE_SIZE})) return false;
+        }
+    }
+    for (const Ride& r : world.rides) {
+        if (CheckCollisionCircles(pos, radius, r.pos, blockRadius(r.type))) return false;
+    }
+    return true;
+}
+
+void placeRide(World& world, RideType type, Vector2 pos) {
+    const RideSpec& spec = specOf(type);
+
+    if (!rideFits(world, type, pos)) {
+        world.setAlarm("Not enough space!");
+    } else if (world.coins < spec.price) {
+        world.setAlarm("Not enough coins!");
+    } else {
+        world.rides.push_back({type, pos});
+        world.coins -= spec.price;
+        world.parkstars++;
+    }
+}
+
+void sellRides(World& world, Vector2 mouse) {
+    const auto end = std::remove_if(world.rides.begin(), world.rides.end(), [&](const Ride& r) {
+        if (!CheckCollisionPointCircle(mouse, r.pos, specOf(r.type).outerRadius)) return false;
+        world.coins += specOf(r.type).resell;
+        world.parkstars--;
+        return true;
+    });
+    world.rides.erase(end, world.rides.end());
+}
+
+void toggle(BuildState& build, BuildMode mode) {
+    build.mode = (build.mode == mode) ? BuildMode::None : mode;
+}
+
+void handleKeys(World& world, BuildState& build) {
+    const bool ctrlDown = IsKeyDown(KEY_LEFT_CONTROL);
+
+    if (IsKeyReleased(KEY_P)) toggle(build, BuildMode::Path);
+    if (IsKeyReleased(KEY_R)) toggle(build, BuildMode::Ride);
+    if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
+    if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
+
+    if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++;
+    if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--;
+
+    if (build.mode == BuildMode::Ride) {
+        int index = static_cast<int>(build.selected);
+        if (IsKeyReleased(KEY_RIGHT) && index < RIDE_TYPE_COUNT - 1) index++;
+        if (IsKeyReleased(KEY_LEFT) && index > 0) index--;
+        build.selected = static_cast<RideType>(index);
+    }
+}
+
+}
+
+Vector2 snapToTile(Vector2 pos) {
+    return {
+        std::floor(pos.x / TILE_SIZE) * TILE_SIZE,
+        std::floor(pos.y / TILE_SIZE) * TILE_SIZE
+    };
+}
+
+void updateBuilding(World& world, BuildState& build) {
+    handleKeys(world, build);
+
+    const Vector2 mouse = GetMousePosition();
+    const Vector2 tile = snapToTile(mouse);
+
+    switch (build.mode) {
+    case BuildMode::Path: {
+        world.note = "Left click to place path fields (-10$), right click to sell (+5$), shift to place 4";
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            std::vector<Vector2> tiles = {tile};
+            if (IsKeyDown(KEY_LEFT_SHIFT)) {
+                tiles.push_back({tile.x - TILE_SIZE, tile.y});
+                tiles.push_back({tile.x - TILE_SIZE, tile.y - TILE_SIZE});
+                tiles.push_back({tile.x, tile.y - TILE_SIZE});
+            }
+            placeTiles(world, world.paths, tiles, PATH_PRICE * static_cast<int>(tiles.size()));
+        }
+        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.paths, tile, PATH_RESELL);
+        break;
+    }
+    case BuildMode::Shop:
+        world.note = "Left click to place shop fields (-50$), right click to sell (+25$)";
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.shops, {tile}, SHOP_PRICE);
+        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.shops, tile, SHOP_RESELL);
+        break;
+
+    case BuildMode::Entry:
+        world.note = "Left click to place entry fields, right click to sell";
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.entries, {tile}, ENTRY_PRICE);
+        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.entries, tile, ENTRY_RESELL);
+        break;
+
+    case BuildMode::Ride: {
+        const RideSpec& spec = specOf(build.selected);
+        world.note = std::string("Left click to place attractions, right click to sell, Arrow left and right to change selected ride\nCurrent: ")
+            + spec.name + " Price: " + std::to_string(spec.price) + "$ Sells for: " + std::to_string(spec.resell) + "$";
+        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) placeRide(world, build.selected, tile);
+        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellRides(world, mouse);
+        break;
+    }
+    case BuildMode::None:
+        if (world.note != "Saved!") world.note.clear();
+        break;
+    }
+}
