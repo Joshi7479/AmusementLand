@@ -39,40 +39,41 @@ static void moveToMouseMonitor() {
 
 int main() {
     InitWindow(1280, 720, "AmusementLand");
+    SetExitKey(KEY_NULL); 
     moveToMouseMonitor();
     ToggleBorderlessWindowed();
     SetTargetFPS(60);
 
-    const std::optional<std::string> name = runMenu();
-    if (!name) {
-        CloseWindow();
-        return 0;
-    }
+    while (const std::optional<std::string> name = runMenu()) {
+        World world;
+        BuildState build;
+        loadGame(world, *name);
 
-    World world;
-    BuildState build;
-    loadGame(world, *name);
+        bool backToMenu = false;
+        while (!backToMenu && !WindowShouldClose()) {
+            const float dt = GetFrameTime();
+            const float simDt = dt * world.gamespeed;
 
-    while (!WindowShouldClose()) {
-        const float dt = GetFrameTime();
-        const float simDt = dt * world.gamespeed;
+            backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None;
 
-        updateBuilding(world, build);
+            updateBuilding(world, build);
 
-        if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_S)) {
-            saveGame(world, *name);
-            world.note = "Saved!";
+            if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_S)) {
+                saveGame(world, *name);
+                world.note = "Saved!";
+            }
+
+            spawnGuests(world, simDt);
+            world.updateAlarm(dt);
+            updateRides(world, simDt, build.mode == BuildMode::None);
+            updateGuests(world, simDt);
+
+            drawGame(world, *name);
         }
 
-        spawnGuests(world, simDt);
-        world.updateAlarm(dt);
-        updateRides(world, simDt, build.mode == BuildMode::None);
-        updateGuests(world, simDt);
-
-        drawGame(world, *name);
+        saveGame(world, *name);
+        if (!backToMenu) break;
     }
 
-    saveGame(world, *name);
     CloseWindow();
-    return 0;
 }

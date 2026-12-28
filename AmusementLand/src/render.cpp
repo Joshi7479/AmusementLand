@@ -1,6 +1,8 @@
 #include "render.h"
 
 #include <cmath>
+#include <iostream>
+#include <ostream>
 
 #include "build.h"
 #include "build.h"
@@ -45,22 +47,40 @@ void drawShop(Vector2 s) {
         dayCycle = 2;
     }
 
-    DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 1, LIGHTGRAY);
-    DrawText(TextFormat("Guests:%i/%i", static_cast<int>(world.guests.size()), world.guestLimit()), 10, 20, 1, LIGHTGRAY);
+    static int i = 0;
+    static int textWidth = MeasureText(TextFormat("Park name: %s", parkName.c_str()), 10);
+    int daySize = MeasureText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10);
+    if (textWidth < daySize) textWidth = daySize;
+    DrawRectangle(0, 0, textWidth + 20, 90, BLUE);
 
-    DrawText(TextFormat("--: %i", world.parkstars), 9, 30, 1, LIGHTGRAY);
+    DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 10, LIGHTGRAY);
+    DrawText(TextFormat("Guests:%i/%i", static_cast<int>(world.guests.size()), world.guestLimit()), 10, 20, 10, LIGHTGRAY);
+
+    DrawText(TextFormat("--: %i", world.parkstars), 9, 30, 10, LIGHTGRAY);
     DrawText("/", 10, 30, 1, LIGHTGRAY);
     DrawText("\\", 10, 30, 1, LIGHTGRAY);
     DrawText(" |", 9, 30, 1, LIGHTGRAY);
 
-    DrawText(TextFormat("%i $", world.coins), 10, 40, 1, LIGHTGRAY);
-    DrawText(TextFormat("Game speed: %i", world.gamespeed), 10, 50, 1, LIGHTGRAY);
+    DrawText(TextFormat("%i $", world.coins), 10, 40, 10, LIGHTGRAY);
+    if (world.gamespeed != 0) DrawText(TextFormat("Game speed: %i", world.gamespeed), 10, 50, 10, LIGHTGRAY);
+    else if (i<30){
+        DrawText(TextFormat("Game paused"), 10, 50, 10, LIGHTGRAY);
+        DrawCircle(MeasureText(TextFormat("Game paused"), 10) + 20, 55, 3, RED);
+        i++;
+    } else {
+        DrawText(TextFormat("Game paused"), 10, 50, 10, LIGHTGRAY);
+        DrawCircle(MeasureText(TextFormat("Game paused"), 10) + 20, 55, 3, LIGHTGRAY);
+        i++;
+        if (i>=60) i = 0;
+    }
 
     const Vector2 mouse = GetMousePosition();
-    DrawText(world.alarm.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 70.0f), 2, RED);
-    DrawText(world.note.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 50.0f), 2, LIGHTGRAY);
-    DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 1, LIGHTGRAY);
-    DrawText(TextFormat("Phase: %i", dayCycle), 10, 70, 1, LIGHTGRAY);
+    int middleOverMouseForNote = mouse.x - (MeasureText(world.note.c_str(), 10) / 2);
+    int middleOverMouseForAlarm= mouse.x - (MeasureText(world.alarm.c_str(), 10) / 2);
+    DrawText(world.alarm.c_str(), middleOverMouseForAlarm, static_cast<int>(mouse.y - 70.0f), 10, RED);
+    DrawText(world.note.c_str(),  middleOverMouseForNote,  static_cast<int>(mouse.y - 50.0f), 10, LIGHTGRAY);
+    DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 10, LIGHTGRAY);
+    DrawText(TextFormat("Phase: %i", dayCycle), 10, 70, 10, LIGHTGRAY);
 }
 
 }

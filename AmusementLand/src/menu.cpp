@@ -6,6 +6,8 @@
 #include "raylib.h"
 
 #define RAYGUI_IMPLEMENTATION
+#include <iostream>
+
 #include "raygui.h"
 
 #include "save.h"
@@ -14,16 +16,45 @@ std::optional<std::string> runMenu() {
     char textBuffer[64] = "name";
     bool editMode = true;
     std::string name;
-    const Rectangle box = {280, 180, 240, 40};
+    int i = 0;
+    int j = 0;
 
     while (!WindowShouldClose()) {
+        const Rectangle box = {(GetScreenWidth() - 240) / 2.0f, 180, 240, 40};
         BeginDrawing();
         ClearBackground(SKYBLUE);
         if (GuiTextBox(box, textBuffer, 64, editMode)) {
             editMode = !editMode;
         }
-        DrawText("TAB to continue your last park or enter park name to enter or create a park!", 10, 20, 20, BLACK);
+        const char* title = "AMUSEMENTLAND";
+        const char* tabHint = "TAB to continue your last park or enter park name to enter or create a park!";
+        const char* escHint = "ESC to close the game";
+        const char* name_hint = "Park name:";
+        const char* madeByMe = "Made by Joshi7479 in C++ with Raylib";
+        const int middleForTitle = (GetScreenWidth() - MeasureText(title, 50)) / 2;
+        const int middleForTAB = (GetScreenWidth() - MeasureText(tabHint, 20)) / 2;
+        const int middleForESC = (GetScreenWidth() - MeasureText(escHint, 20)) / 2;
+        const int middleForNameHint = (GetScreenWidth() - MeasureText(name_hint, 20)) / 2;
+        const int xForMadeByMe = GetScreenWidth() - MeasureText(madeByMe, 21);
+        const int yForMadeByMe = GetScreenHeight() - 25;
+        if (i < 30) {
+            DrawText(title, middleForTitle, 20, 50, GREEN);
+        } else if (i >= 30) {
+            if (i > 60) i = 0;
+            DrawText(title, middleForTitle, 20, 50, DARKGREEN);
+        }
+        DrawText(tabHint, middleForTAB, 80, 20, BLACK);
+        DrawText(escHint, middleForESC, 100, 20, BLACK);
+        DrawText("Park name", middleForNameHint, 160, 20, BLACK);
+        DrawText(madeByMe, xForMadeByMe, yForMadeByMe, 20, BLACK);
+        DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2, 80, YELLOW);
+        DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 + 60, 20, ORANGE);
+        DrawCircle(GetScreenWidth() / 2 + 60, GetScreenHeight() / 2, 20, ORANGE);
+        DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 - 60, 20, ORANGE);
+        DrawCircle(GetScreenWidth() / 2 - 60, GetScreenHeight() / 2, 20, ORANGE);
+        i++;
         EndDrawing();
+        if (IsKeyPressed(KEY_ESCAPE)) return std::nullopt;
 
         name = textBuffer;
         if (name.empty() || name == "name") {
