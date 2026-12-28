@@ -27,6 +27,8 @@ struct Guest {
     float cooldown = 0.0f;
     float shopWait = 0.0f;
     float shopCooldown = 0.0f;
+    bool leaving = false;
+    int money = 1000;
 };
 
 struct Ride {

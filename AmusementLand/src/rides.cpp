@@ -66,6 +66,7 @@ void updateRunning(World& world, Ride& r, float simDt) {
     for (Guest& g : world.guests) {
         if (g.state == GuestState::Riding && belongsTo(g, r)) {
             world.coins += spec.incomePerGuest;
+            g.money -= spec.incomePerGuest;
             g.state = GuestState::Walking;
             g.target = g.exitTile;
             g.cooldown = 20.0f;

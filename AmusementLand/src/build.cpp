@@ -95,14 +95,21 @@ void toggle(BuildState& build, BuildMode mode) {
 
 void handleKeys(World& world, BuildState& build) {
     const bool ctrlDown = IsKeyDown(KEY_LEFT_CONTROL);
+    static int lastspeed = 1;
 
     if (IsKeyReleased(KEY_P)) toggle(build, BuildMode::Path);
     if (IsKeyReleased(KEY_R)) toggle(build, BuildMode::Ride);
     if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
     if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
 
-    if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++;
-    if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--;
+    if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 3)world.gamespeed = 1;
+    if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
+        lastspeed = world.gamespeed;
+        world.gamespeed = 0;
+    } else {
+        if (IsKeyReleased(KEY_SPACE) && world.gamespeed == 0) world.gamespeed = lastspeed;
+    }
+    if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--; else if (IsKeyReleased(KEY_DOWN) && world.gamespeed <= 1) world.gamespeed = 3;
 
     if (build.mode == BuildMode::Ride) {
         int index = static_cast<int>(build.selected);

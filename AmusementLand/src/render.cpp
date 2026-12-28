@@ -7,6 +7,11 @@
 
 namespace {
 
+    int ticks = 0;
+    int mins = 0;
+    int hours = 0;
+    int days = 0;
+
 void drawRide(const Ride& r) {
     const RideSpec& spec = specOf(r.type);
     DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : YELLOW);
@@ -27,6 +32,20 @@ void drawShop(Vector2 s) {
 }
 
 void drawHud(const World& world, const std::string& parkName) {
+    ticks += world.gamespeed;
+    if (ticks == 60) {
+        ticks = 0;
+        mins++;
+    }
+    if (mins == 60) {
+        mins = 0;
+        hours++;
+    }
+    if (hours == 24) {
+        hours = 0;
+        days++;
+    }
+
     DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 1, LIGHTGRAY);
     DrawText(TextFormat("Guests:%i/%i", static_cast<int>(world.guests.size()), world.guestLimit()), 10, 20, 1, LIGHTGRAY);
 
@@ -41,6 +60,7 @@ void drawHud(const World& world, const std::string& parkName) {
     const Vector2 mouse = GetMousePosition();
     DrawText(world.alarm.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 70.0f), 2, RED);
     DrawText(world.note.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 50.0f), 2, LIGHTGRAY);
+    DrawText(TextFormat("%i:%i:%i", days, hours, mins), 10, 60, 1, LIGHTGRAY);
 }
 
 }
@@ -59,7 +79,8 @@ void drawGame(const World& world, const std::string& parkName) {
     }
 
     for (const Guest& g : world.guests) {
-        DrawCircleV({g.pos.x + TILE_SIZE / 2.0f, g.pos.y + TILE_SIZE / 2.0f}, 6.0f, SKYBLUE);
+        Vector2 center = {g.pos.x + TILE_SIZE / 2.0f, g.pos.y + TILE_SIZE / 2.0f};
+        DrawCircleV(center, 6.0f, SKYBLUE);
     }
 
     for (const Vector2& s : world.shops) drawShop(s);
@@ -68,5 +89,16 @@ void drawGame(const World& world, const std::string& parkName) {
     DrawRectangleLinesEx({tile.x, tile.y, TILE_SIZE, TILE_SIZE}, 1.0f, LIGHTGRAY);
 
     drawHud(world, parkName);
+
+    for (const Guest& g : world.guests) {
+        Vector2 center = {g.pos.x + TILE_SIZE / 2.0f, g.pos.y + TILE_SIZE / 2.0f};
+        bool showMoney = CheckCollisionPointCircle(GetMousePosition(), center, 10.0f);
+
+        if (g.state == GuestState::Riding) showMoney = false;
+
+        if (showMoney) {
+            DrawText(TextFormat("%d$", g.money), (int)g.pos.x, (int)(g.pos.y - TILE_SIZE * 2), 50, VIOLET);
+        }
+    }
     EndDrawing();
 }

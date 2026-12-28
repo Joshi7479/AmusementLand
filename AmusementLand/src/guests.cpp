@@ -1,5 +1,7 @@
 #include "guests.h"
 
+#include "raylib.h"
+
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -25,6 +27,15 @@ bool nextToShop(const World& world, const Guest& g) {
     return false;
 }
 
+bool nextToEntry(const World& world, const Guest& g) {
+    for (const Vector2& e : world.entries) {
+        const bool horizontal = e.y == g.pos.y && std::fabs(e.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = e.x == g.pos.x && std::fabs(e.y - g.pos.y) == TILE_SIZE;
+        if (horizontal || vertical && g.money <=50) return true;
+    }
+    return false;
+}
+
 bool tryBoard(World& world, Guest& g) {
     const Rectangle rec = {g.pos.x, g.pos.y, TILE_SIZE, TILE_SIZE};
     
@@ -37,7 +48,7 @@ bool tryBoard(World& world, Guest& g) {
                 return o.state != GuestState::Walking && o.ridePos.x == r.pos.x && o.ridePos.y == r.pos.y;
             });
 
-            if (occupied < specOf(type).capacity && world.randomInt(0, 1) == 1) {
+            if (occupied < specOf(type).capacity && world.randomInt(0, 1) == 1 && g.money >= specOf(type).incomePerGuest) {
                 std::uniform_real_distribution<float> spread(-20.0f, 20.0f);
                 g.state = GuestState::ToRide;
                 g.ridePos = r.pos;
@@ -80,6 +91,9 @@ void chooseNextTile(World& world, Guest& g) {
 }
 
 void updateGuest(World& world, Guest& g, float simDt) {
+
+
+
     if (g.cooldown > 0.0f) g.cooldown -= simDt;
 
     if (g.state != GuestState::Walking) {
@@ -119,9 +133,24 @@ void updateGuest(World& world, Guest& g, float simDt) {
     if (g.state == GuestState::Waiting) return;
 
     if (g.shopCooldown <= 0.0f && nextToShop(world, g) && world.randomInt(0, 2) == 0) {
+        int shop_price = world.randomInt(5, 10);
+        if (g.money < shop_price) {
+            return;
+        }
         g.shopWait = 2.0f;
         g.shopCooldown = 15.0f;
-        world.coins += world.randomInt(5, 10);
+        world.coins += shop_price;
+        g.money -= shop_price;
+        return;
+    }
+
+    bool cameFromEntry = false;
+    for (const Vector2& e : world.entries) {
+        if (e.x == g.lastTile.x && e.y == g.lastTile.y) cameFromEntry = true;
+    }
+
+    if (!cameFromEntry && nextToEntry(world, g) && world.randomInt(0, 10) == 0) {
+        g.leaving = true;
         return;
     }
 
@@ -148,4 +177,13 @@ void spawnGuests(World& world, float simDt) {
 
 void updateGuests(World& world, float simDt) {
     for (Guest& g : world.guests) updateGuest(world, g, simDt);
+
+    for (Guest& g : world.guests) {
+        if (g.money == 1000) g.money = world.randomInt(150, 350);
+    }
+
+    world.guests.erase(
+        std::remove_if(world.guests.begin(), world.guests.end(),
+                       [](const Guest& g) { return g.leaving; }),
+        world.guests.end());
 }
