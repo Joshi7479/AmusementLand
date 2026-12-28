@@ -2,10 +2,23 @@
 
 #include <cmath>
 
+#include "render.h"
+
 namespace {
 
 bool belongsTo(const Guest& g, const Ride& r) {
     return g.ridePos.x == r.pos.x && g.ridePos.y == r.pos.y;
+}
+
+    void sendWaitingHome(World& world, Ride& r) {
+    for (Guest& g : world.guests) {
+        if (g.state == GuestState::Waiting && belongsTo(g, r)) {
+            g.state = GuestState::Walking;
+            g.target = g.exitTile;
+            g.cooldown = 20.0f;
+        }
+    }
+    r.timer = 0.0f;
 }
 
 void checkBreakdown(World& world, Ride& r, float simDt) {
@@ -58,6 +71,7 @@ void updateBoarding(World& world, Ride& r) {
 }
 
 void updateRunning(World& world, Ride& r, float simDt) {
+
     const RideSpec& spec = specOf(r.type);
 
     r.angle += 1.5f * simDt;
@@ -105,7 +119,11 @@ void updateRides(World& world, float simDt, bool canRepair) {
         }
 
         r.timer += simDt;
-        if (r.phase == 0) updateBoarding(world, r);
-        else updateRunning(world, r, simDt);
+
+        r.timer += simDt;
+
+        if (r.phase == 1) updateRunning(world, r, simDt);
+        else if (dayCycle != 0) updateBoarding(world, r);
+        else sendWaitingHome(world, r);
     }
 }

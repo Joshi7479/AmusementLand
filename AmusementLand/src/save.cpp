@@ -1,4 +1,5 @@
 #include "save.h"
+#include "render.h"
 
 #include <cstddef>
 #include <fstream>
@@ -42,6 +43,7 @@ void rememberPark(const std::string& name) {
 
 void saveGame(const World& world, const std::string& name) {
     rememberPark(name);
+    int time = totalTicks;
 
     std::ofstream out(name + ".amusave");
     out << world.coins << " " << world.parkstars << "\n";
@@ -49,6 +51,8 @@ void saveGame(const World& world, const std::string& name) {
     writeTiles(out, world.entries);
     writeTiles(out, world.shops);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
+    out << time;
+
 }
 
 void loadGame(World& world, const std::string& name) {
@@ -65,4 +69,6 @@ void loadGame(World& world, const std::string& name) {
         readTiles(in, positions);
         for (const Vector2& pos : positions) world.rides.push_back({type, pos});
     }
+
+    in >> totalTicks;
 }

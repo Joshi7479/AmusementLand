@@ -3,14 +3,13 @@
 #include <cmath>
 
 #include "build.h"
+#include "build.h"
 #include "rides.h"
 
-namespace {
+int totalTicks = 0;
+int dayCycle = 0;
 
-    int ticks = 0;
-    int mins = 0;
-    int hours = 0;
-    int days = 0;
+namespace {
 
 void drawRide(const Ride& r) {
     const RideSpec& spec = specOf(r.type);
@@ -31,19 +30,19 @@ void drawShop(Vector2 s) {
     }
 }
 
-void drawHud(const World& world, const std::string& parkName) {
-    ticks += world.gamespeed;
-    if (ticks == 60) {
-        ticks = 0;
-        mins++;
-    }
-    if (mins == 60) {
-        mins = 0;
-        hours++;
-    }
-    if (hours == 24) {
-        hours = 0;
-        days++;
+    void drawHud(const World& world, const std::string& parkName) {
+    totalTicks += world.gamespeed;
+
+    const int mins  = (totalTicks / 60) % 60;
+    const int hours = (totalTicks / (60 * 60)) % 10 + 9;
+    const int days  = totalTicks / (10 * 60 * 60) + 1;
+
+    if (hours < 12) {
+        dayCycle = 1;
+    } else if (hours >= 18) {
+        dayCycle = 0;
+    } else {
+        dayCycle = 2;
     }
 
     DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 1, LIGHTGRAY);
@@ -60,7 +59,8 @@ void drawHud(const World& world, const std::string& parkName) {
     const Vector2 mouse = GetMousePosition();
     DrawText(world.alarm.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 70.0f), 2, RED);
     DrawText(world.note.c_str(), static_cast<int>(mouse.x), static_cast<int>(mouse.y - 50.0f), 2, LIGHTGRAY);
-    DrawText(TextFormat("%i:%i:%i", days, hours, mins), 10, 60, 1, LIGHTGRAY);
+    DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 1, LIGHTGRAY);
+    DrawText(TextFormat("Phase: %i", dayCycle), 10, 70, 1, LIGHTGRAY);
 }
 
 }
@@ -102,3 +102,5 @@ void drawGame(const World& world, const std::string& parkName) {
     }
     EndDrawing();
 }
+
+

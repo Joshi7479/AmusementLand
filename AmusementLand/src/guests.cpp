@@ -6,6 +6,7 @@
 #include <cmath>
 #include <vector>
 
+#include "render.h"
 #include "rides.h"
 
 namespace {
@@ -19,6 +20,9 @@ void followRide(Guest& g, const Ride& r) {
 }
 
 bool nextToShop(const World& world, const Guest& g) {
+
+    if (dayCycle == 0) return false;
+
     for (const Vector2& s : world.shops) {
         const bool horizontal = s.y == g.pos.y && std::fabs(s.x - g.pos.x) == TILE_SIZE;
         const bool vertical = s.x == g.pos.x && std::fabs(s.y - g.pos.y) == TILE_SIZE;
@@ -28,6 +32,9 @@ bool nextToShop(const World& world, const Guest& g) {
 }
 
 bool nextToEntry(const World& world, const Guest& g) {
+
+    if (dayCycle == 1) return false;
+
     for (const Vector2& e : world.entries) {
         const bool horizontal = e.y == g.pos.y && std::fabs(e.x - g.pos.x) == TILE_SIZE;
         const bool vertical = e.x == g.pos.x && std::fabs(e.y - g.pos.y) == TILE_SIZE;
@@ -38,6 +45,8 @@ bool nextToEntry(const World& world, const Guest& g) {
 
 bool tryBoard(World& world, Guest& g) {
     const Rectangle rec = {g.pos.x, g.pos.y, TILE_SIZE, TILE_SIZE};
+
+    if (dayCycle == 0) return false;
     
     for (RideType type : ALL_RIDE_TYPES) {
         for (const Ride& r : world.rides) {
@@ -149,7 +158,7 @@ void updateGuest(World& world, Guest& g, float simDt) {
         if (e.x == g.lastTile.x && e.y == g.lastTile.y) cameFromEntry = true;
     }
 
-    if (!cameFromEntry && nextToEntry(world, g) && world.randomInt(0, 10) == 0) {
+    if (!cameFromEntry && nextToEntry(world, g) && world.randomInt(0, 10) == 0 && g.money < 50 || dayCycle == 0 && nextToEntry(world, g)) {
         g.leaving = true;
         return;
     }
@@ -163,6 +172,11 @@ void updateGuest(World& world, Guest& g, float simDt) {
 
 void spawnGuests(World& world, float simDt) {
     world.spawnTimer += simDt;
+
+    if (dayCycle == 0) return;
+    if (dayCycle == 2) {
+        if (world.randomInt(0, 2) == 0) return;
+    }
 
     if (world.spawnTimer < SPAWN_INTERVAL) return;
     if (static_cast<int>(world.guests.size()) >= world.guestLimit()) return;
