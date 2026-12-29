@@ -39,4 +39,5 @@ struct Ride {
     float breakdownTimer = 0.0f;
     int phase = 0;
     bool breakdown = false;
+    int profit = 0;
 };

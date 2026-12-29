@@ -9,6 +9,7 @@
 
 int totalTicks = 0;
 int dayCycle = 0;
+bool showingSummary = false;
 void drawName(const int x, const int y, const char* name);
 
 namespace {
@@ -42,20 +43,43 @@ void drawShop(Vector2 s) {
     }
 }
 
+    void drawSummary(const int profit) {
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), BLUE);
+    const char* profitText = TextFormat("Profit made Today: %i$", profit);
+    const char* exitHint = "ENTER to continue";
+    int profitTextWidth = MeasureText(TextFormat("Profit made Today: %i$", profit), 10);
+    int exitHintWidth = MeasureText(TextFormat(exitHint), 10);
+    int profitTextX = (GetScreenWidth() - profitTextWidth) / 2;
+    int exitHintX = (GetScreenWidth() - exitHintWidth) / 2;
+    DrawText(TextFormat("Profit made Today: %i$", profit), profitTextX, 10, 10, WHITE);
+    DrawText("ENTER to continue", exitHintX, 20, 10, LIGHTGRAY);
+}
+
     void drawHud(const World& world, const std::string& parkName) {
-    totalTicks += world.gamespeed;
+    const int oldDays = totalTicks / (10*60*60) + 1;
+
+    if (!showingSummary) totalTicks += world.gamespeed;
 
     const int mins  = (totalTicks / 60) % 60;
     const int hours = (totalTicks / (60 * 60)) % 10 + 9;
     const int days  = totalTicks / (10 * 60 * 60) + 1;
+    static int dayStartCoins = world.coins;
+    static int lastProfit = 0;
 
-    if (hours < 12) {
-        dayCycle = 1;
-    } else if (hours >= 18) {
-        dayCycle = 0;
-    } else {
-        dayCycle = 2;
+    if (oldDays < days) {
+        lastProfit = world.coins - dayStartCoins;
+        dayStartCoins = world.coins;
+        showingSummary = true;
     }
+
+    if (showingSummary) {
+        drawSummary(lastProfit);
+        return;
+    }
+
+    if (hours < 12)       dayCycle = 1;
+    else if (hours >= 18) dayCycle = 0;
+    else                  dayCycle = 2;
 
     static int i = 0;
     static int textWidth = MeasureText(TextFormat("Park name: %s", parkName.c_str()), 10);
@@ -106,7 +130,11 @@ void drawGame(const World& world, const std::string& parkName) {
     ClearBackground(DARKGREEN);
 
     for (const Vector2& p : world.paths) DrawRectangleV(p, {TILE_SIZE, TILE_SIZE}, DARKGRAY);
-    for (const Vector2& e : world.entries) DrawRectangleV(e, {TILE_SIZE, TILE_SIZE}, BLUE);
+    for (const Vector2& e : world.entries) {
+        DrawRectangleV(e, {TILE_SIZE, TILE_SIZE}, BLUE);
+        Vector2 center = {e.x + TILE_SIZE / 2.0f, e.y + TILE_SIZE / 2.0f};
+        if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) drawName(e.x, e.y, "Entry ");
+    }
 
     for (RideType type : ALL_RIDE_TYPES) {
         for (const Ride& r : world.rides) {

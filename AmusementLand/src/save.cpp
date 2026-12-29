@@ -53,7 +53,6 @@ void saveGame(const World& world, const std::string& name) {
     writeTiles(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time;
-
 }
 
 void loadGame(World& world, const std::string& name) {

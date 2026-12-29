@@ -8,6 +8,8 @@ struct BuildState {
     RideType selected = RideType::Small;
 };
 
+
+
 Vector2 snapToTile(Vector2 pos);
 
 void updateBuilding(World& world, BuildState& build);

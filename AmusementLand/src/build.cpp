@@ -1,4 +1,5 @@
 #include "build.h"
+#include "render.h"
 
 #include <algorithm>
 #include <cmath>
@@ -102,6 +103,8 @@ void handleKeys(World& world, BuildState& build) {
     if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
     if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
     if (IsKeyReleased(KEY_A)) toggle(build, BuildMode::ATM);
+
+    if (IsKeyReleased(KEY_ENTER) && showingSummary) showingSummary = false;
 
     if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 3)world.gamespeed = 1;
     if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
