@@ -212,6 +212,7 @@ void spawnGuests(World& world, float simDt) {
         const Vector2 start = world.entries[0];
         world.guests.push_back({start, start, start});
         world.coins += ENTRY_FEE;
+        guestCount++;
     }
     world.spawnTimer = 0.0f;
 }

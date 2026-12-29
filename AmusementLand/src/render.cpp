@@ -9,6 +9,7 @@
 
 int totalTicks = 0;
 int dayCycle = 0;
+int guestCount = 0;
 bool showingSummary = false;
 void drawName(const int x, const int y, const char* name);
 
@@ -43,16 +44,34 @@ void drawShop(Vector2 s) {
     }
 }
 
-    void drawSummary(const int profit) {
+    void drawSummary(const int profit, const int guests, const int days) {
+    static int i = 0;
+    static int fontSize = 20;
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), BLUE);
+    const char* title = TextFormat("Day %i Summary", days - 1);
+    const char* guestCountText = TextFormat("Guests Today: %i", guests);
     const char* profitText = TextFormat("Profit made Today: %i$", profit);
     const char* exitHint = "ENTER to continue";
-    int profitTextWidth = MeasureText(TextFormat("Profit made Today: %i$", profit), 10);
-    int exitHintWidth = MeasureText(TextFormat(exitHint), 10);
+    int titleWidth = MeasureText(title, fontSize);
+    int guestCountTextWidth = MeasureText(guestCountText, fontSize);
+    int profitTextWidth = MeasureText(profitText, fontSize);
+    int exitHintWidth = MeasureText(exitHint, fontSize);
+    int titleX = (GetScreenWidth() - titleWidth) / 2;
+    int guestCountTextX = (GetScreenWidth() - guestCountTextWidth) / 2;
     int profitTextX = (GetScreenWidth() - profitTextWidth) / 2;
     int exitHintX = (GetScreenWidth() - exitHintWidth) / 2;
-    DrawText(TextFormat("Profit made Today: %i$", profit), profitTextX, 10, 10, WHITE);
-    DrawText("ENTER to continue", exitHintX, 20, 10, LIGHTGRAY);
+    DrawText(title, titleX, 30, fontSize, GREEN);
+    DrawText(guestCountText, guestCountTextX, 60, fontSize, WHITE);
+    DrawText(profitText, profitTextX, 90, fontSize, WHITE);
+    if (i<30) DrawText(exitHint, exitHintX, 140, fontSize, LIME), i++;
+    else if (i<60) DrawText(exitHint, exitHintX, 142, fontSize, GREEN), i++;
+    else i = 0;
+    DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2, 80, YELLOW);
+    DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 + 60, 20, ORANGE);
+    DrawCircle(GetScreenWidth() / 2 + 60, GetScreenHeight() / 2, 20, ORANGE);
+    DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 - 60, 20, ORANGE);
+    DrawCircle(GetScreenWidth() / 2 - 60, GetScreenHeight() / 2, 20, ORANGE);
+    DrawText("Joshi7479's", (GetScreenWidth() - MeasureText("AmusementLand", 20)) / 2, GetScreenHeight() / 2 - fontSize * 1.5, fontSize, LIME);
 }
 
     void drawHud(const World& world, const std::string& parkName) {
@@ -65,15 +84,18 @@ void drawShop(Vector2 s) {
     const int days  = totalTicks / (10 * 60 * 60) + 1;
     static int dayStartCoins = world.coins;
     static int lastProfit = 0;
+    static int lastGuests = 0;
 
     if (oldDays < days) {
         lastProfit = world.coins - dayStartCoins;
         dayStartCoins = world.coins;
+        lastGuests = guestCount;
+        guestCount = 0;
         showingSummary = true;
     }
 
     if (showingSummary) {
-        drawSummary(lastProfit);
+        drawSummary(lastProfit, lastGuests, days);
         return;
     }
 
