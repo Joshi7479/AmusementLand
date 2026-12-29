@@ -28,7 +28,7 @@ void checkBreakdown(World& world, Ride& r, float simDt) {
     if (r.breakdownTimer < 1.0f) return;
 
     r.breakdownTimer = 0.0f;
-    if (world.randomInt(0, 29) == 0) {
+    if (world.randomInt(0, 29) == 0 && world.gamespeed != 0) {
         r.breakdown = true;
         world.breakdownCooldown = BREAKDOWN_MIN_GAP;
         world.setAlarm(specOf(r.type).breakdownText);

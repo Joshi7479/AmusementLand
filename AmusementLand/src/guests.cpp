@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
+#include <ostream>
 #include <vector>
 
 #include "render.h"
@@ -26,6 +28,18 @@ bool nextToShop(const World& world, const Guest& g) {
     for (const Vector2& s : world.shops) {
         const bool horizontal = s.y == g.pos.y && std::fabs(s.x - g.pos.x) == TILE_SIZE;
         const bool vertical = s.x == g.pos.x && std::fabs(s.y - g.pos.y) == TILE_SIZE;
+        if (horizontal || vertical) return true;
+    }
+    return false;
+}
+
+    bool nextToATM(const World& world, const Guest& g) {
+
+    if (dayCycle == 0) return false;
+
+    for (const Vector2& a : world.atm) {
+        const bool horizontal = a.y == g.pos.y && std::fabs(a.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = a.x == g.pos.x && std::fabs(a.y - g.pos.y) == TILE_SIZE;
         if (horizontal || vertical) return true;
     }
     return false;
@@ -163,6 +177,19 @@ void updateGuest(World& world, Guest& g, float simDt) {
         return;
     }
 
+    if (g.shopCooldown <= 0.0f && nextToATM(world, g) && world.randomInt(0, 2) == 0 && g.money < 70) {
+        int atm_money = world.randomInt(150, 300);
+        if (g.money < atm_money) {
+            return;
+        }
+        g.shopWait = 2.0f;
+        g.shopCooldown = 15.0f;
+        world.coins += 2;
+        g.money += atm_money;
+        std::cout << "ATM was used: " + atm_money << std::endl;
+        return;
+    }
+
     if (g.cooldown <= 0.0f && tryBoard(world, g)) return;
 
     chooseNextTile(world, g);
@@ -190,11 +217,11 @@ void spawnGuests(World& world, float simDt) {
 }
 
 void updateGuests(World& world, float simDt) {
-    for (Guest& g : world.guests) updateGuest(world, g, simDt);
-
     for (Guest& g : world.guests) {
         if (g.money == 1000) g.money = world.randomInt(150, 350);
     }
+
+    for (Guest& g : world.guests) updateGuest(world, g, simDt);
 
     world.guests.erase(
         std::remove_if(world.guests.begin(), world.guests.end(),

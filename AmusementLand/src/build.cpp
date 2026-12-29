@@ -101,6 +101,7 @@ void handleKeys(World& world, BuildState& build) {
     if (IsKeyReleased(KEY_R)) toggle(build, BuildMode::Ride);
     if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
     if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
+    if (IsKeyReleased(KEY_A)) toggle(build, BuildMode::ATM);
 
     if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 3)world.gamespeed = 1;
     if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
@@ -160,6 +161,12 @@ void updateBuilding(World& world, BuildState& build) {
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.entries, {tile}, ENTRY_PRICE);
         if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.entries, tile, ENTRY_RESELL);
         break;
+
+        case BuildMode::ATM:
+    world.note = "Left click to place ATM fields (-100$), right click to sell (+75$$)";
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.atm, {tile}, SHOP_PRICE);
+    if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.atm, tile, SHOP_RESELL);
+    break;
 
     case BuildMode::Ride: {
         const RideSpec& spec = specOf(build.selected);

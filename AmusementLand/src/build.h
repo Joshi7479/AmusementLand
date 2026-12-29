@@ -1,7 +1,7 @@
 #pragma once
 #include "world.h"
 
-enum class BuildMode { None, Path, Ride, Shop, Entry };
+enum class BuildMode { None, Path, Ride, Shop, Entry, ATM };
 
 struct BuildState {
     BuildMode mode = BuildMode::None;

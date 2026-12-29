@@ -11,6 +11,7 @@ struct World {
     std::vector<Vector2> shops;
     std::vector<Ride> rides;
     std::vector<Guest> guests;
+    std::vector<Vector2> atm;
 
     int coins = 500;
     int parkstars = 0;
@@ -28,5 +29,5 @@ struct World {
     void setAlarm(const char* text);
     void updateAlarm(float dt);
     int guestLimit() const;
-    int randomInt(int min, int max); 
+    int randomInt(int min, int max);
 };

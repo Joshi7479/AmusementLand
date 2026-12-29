@@ -5,11 +5,11 @@
 #include <ostream>
 
 #include "build.h"
-#include "build.h"
 #include "rides.h"
 
 int totalTicks = 0;
 int dayCycle = 0;
+void drawName(const int x, const int y, const char* name);
 
 namespace {
 
@@ -23,12 +23,22 @@ void drawRide(const Ride& r) {
         const float angle = r.angle + i * (2.0f * PI / spec.capacity);
         DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
     }
+
+    Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
+    if (CheckCollisionPointCircle(GetMousePosition(), center, spec.seatRadius)) {
+        int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
+        drawName(textX, r.pos.y - spec.outerRadius, spec.name);
+    }
 }
 
 void drawShop(Vector2 s) {
     const float stripe = TILE_SIZE / 4.0f;
     for (int i = 0; i < 4; i++) {
         DrawRectangleV({s.x + i * stripe, s.y}, {stripe, TILE_SIZE}, (i % 2 == 0) ? SKYBLUE : WHITE);
+    }
+    Vector2 center = {s.x + TILE_SIZE / 2.0f, s.y + TILE_SIZE / 2.0f};
+    if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) {
+        drawName(s.x, s.y, "Shop");
     }
 }
 
@@ -85,6 +95,12 @@ void drawShop(Vector2 s) {
 
 }
 
+void drawName (const int x, const int y, const char* name) {
+    int width = MeasureText(name, 10);
+    DrawRectangle(x, y - TILE_SIZE * 2, width, 10, BLUE);
+    DrawText(name, x, y - TILE_SIZE * 2, 10, WHITE);
+}
+
 void drawGame(const World& world, const std::string& parkName) {
     BeginDrawing();
     ClearBackground(DARKGREEN);
@@ -105,6 +121,18 @@ void drawGame(const World& world, const std::string& parkName) {
 
     for (const Vector2& s : world.shops) drawShop(s);
 
+    for (const Vector2& a : world.atm) {
+        DrawRectangleV(a, {TILE_SIZE, TILE_SIZE}, YELLOW);
+        DrawRectangle(a.x, a.y, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
+        DrawRectangle(a.x + TILE_SIZE / 4 * 3, a.y, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
+        DrawRectangle(a.x, a.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
+        DrawRectangle(a.x + TILE_SIZE / 4 * 3, a.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
+        Vector2 center = {a.x + TILE_SIZE / 2.0f, a.y + TILE_SIZE / 2.0f};
+        if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) {
+            drawName(a.x, a.y, "ATM");
+        }
+    }
+
     const Vector2 tile = snapToTile(GetMousePosition());
     DrawRectangleLinesEx({tile.x, tile.y, TILE_SIZE, TILE_SIZE}, 1.0f, LIGHTGRAY);
 
@@ -117,7 +145,8 @@ void drawGame(const World& world, const std::string& parkName) {
         if (g.state == GuestState::Riding) showMoney = false;
 
         if (showMoney) {
-            DrawText(TextFormat("%d$", g.money), (int)g.pos.x, (int)(g.pos.y - TILE_SIZE * 2), 50, VIOLET);
+            const char* money_display = TextFormat("Money: %i $", g.money);
+            drawName(g.pos.x, g.pos.y, money_display);
         }
     }
     EndDrawing();

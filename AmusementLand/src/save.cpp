@@ -50,6 +50,7 @@ void saveGame(const World& world, const std::string& name) {
     writeTiles(out, world.paths);
     writeTiles(out, world.entries);
     writeTiles(out, world.shops);
+    writeTiles(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time;
 
@@ -63,6 +64,7 @@ void loadGame(World& world, const std::string& name) {
     readTiles(in, world.paths);
     readTiles(in, world.entries);
     readTiles(in, world.shops);
+    readTiles(in, world.atm);
 
     for (RideType type : ALL_RIDE_TYPES) {
         std::vector<Vector2> positions;
