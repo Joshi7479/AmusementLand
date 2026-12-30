@@ -14,7 +14,7 @@
 namespace {
 
 void followRide(Guest& g, const Ride& r) {
-    if (r.type == RideType::Swing) {
+    if (r.type == RideType::Swing || r.type == RideType::SwingXL) {
         const Vector2 s = swingSeatPos(r, g.seat);
         g.pos = {s.x - TILE_SIZE / 2.0f, s.y - TILE_SIZE / 2.0f};
         g.target = g.pos;

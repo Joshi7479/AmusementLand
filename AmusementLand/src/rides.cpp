@@ -39,7 +39,7 @@ void checkBreakdown(World& world, Ride& r, float simDt) {
 void tryRepair(World& world, Ride& r) {
     const RideSpec& spec = specOf(r.type);
     bool type_is_swing = false;
-    if (r.type == RideType::Swing) type_is_swing = true;
+    if (r.type == RideType::Swing || r.type == RideType::SwingXL) type_is_swing = true;
     if (!IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE) && !type_is_swing) return;
     if (!CheckCollisionPointCircle(GetMousePosition(), r.pos, spec.outerRadius) && !type_is_swing) return;
 

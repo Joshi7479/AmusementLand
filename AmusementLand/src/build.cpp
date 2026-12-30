@@ -18,16 +18,37 @@ bool contains(const std::vector<Vector2>& tiles, Vector2 tile) {
 }
 
 bool isOccupied(const World& world, Vector2 tile) {
-    return contains(world.paths, tile) || contains(world.entries, tile) || contains(world.shops, tile);
+    return contains(world.paths, tile) || contains(world.entries, tile) || contains(world.shops, tile)
+        || contains(world.atm, tile);
+}
+
+bool isSwing(RideType type) {
+    return type == RideType::Swing || type == RideType::SwingXL;
+}
+
+Rectangle swingArea(RideType type, Vector2 pos) {
+    const float half = specOf(type).outerRadius;
+    return {pos.x - half, pos.y - half, 2.0f * half, 2.0f * half};
+}
+
+bool rideHitsRect(RideType type, Vector2 pos, Rectangle rec) {
+    if (isSwing(type)) return CheckCollisionRecs(swingArea(type, pos), rec);
+    return CheckCollisionCircleRec(pos, blockRadius(type), rec);
+}
+
+bool ridesCollide(RideType a, Vector2 posA, RideType b, Vector2 posB) {
+    if (isSwing(a)) return rideHitsRect(b, posB, swingArea(a, posA));
+    if (isSwing(b)) return rideHitsRect(a, posA, swingArea(b, posB));
+    return CheckCollisionCircles(posA, blockRadius(a), posB, blockRadius(b));
 }
 
 bool tileHitsRide(const World& world, Vector2 tile) {
     const Rectangle rec = {tile.x, tile.y, TILE_SIZE, TILE_SIZE};
     return std::any_of(world.rides.begin(), world.rides.end(), [&](const Ride& r) {
-        return CheckCollisionCircleRec(r.pos, blockRadius(r.type), rec);
+        return rideHitsRect(r.type, r.pos, rec);
     });
 }
-    
+
 void placeTiles(World& world, std::vector<Vector2>& target, const std::vector<Vector2>& tiles, int price) {
     bool occupied = false;
     for (const Vector2& t : tiles) {
@@ -56,15 +77,13 @@ void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refun
 }
 
 bool rideFits(const World& world, RideType type, Vector2 pos) {
-    const float radius = blockRadius(type);
-
-    for (const auto* tiles : {&world.paths, &world.entries, &world.shops}) {
+    for (const auto* tiles : {&world.paths, &world.entries, &world.shops, &world.atm}) {
         for (const Vector2& t : *tiles) {
-            if (CheckCollisionCircleRec(pos, radius, {t.x, t.y, TILE_SIZE, TILE_SIZE})) return false;
+            if (rideHitsRect(type, pos, {t.x, t.y, TILE_SIZE, TILE_SIZE})) return false;
         }
     }
     for (const Ride& r : world.rides) {
-        if (CheckCollisionCircles(pos, radius, r.pos, blockRadius(r.type))) return false;
+        if (ridesCollide(type, pos, r.type, r.pos)) return false;
     }
     return true;
 }
@@ -99,7 +118,7 @@ void toggle(BuildState& build, BuildMode mode) {
 
 void handleKeys(World& world, BuildState& build) {
     const bool ctrlDown = IsKeyDown(KEY_LEFT_CONTROL);
-    static int lastspeed = 1;
+    static int lastSpeed = 1;
 
     if (IsKeyReleased(KEY_P)) toggle(build, BuildMode::Path);
     if (IsKeyReleased(KEY_R)) toggle(build, BuildMode::Ride);
@@ -111,10 +130,10 @@ void handleKeys(World& world, BuildState& build) {
 
     if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 3)world.gamespeed = 1;
     if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
-        lastspeed = world.gamespeed;
+        lastSpeed = world.gamespeed;
         world.gamespeed = 0;
     } else {
-        if (IsKeyReleased(KEY_SPACE) && world.gamespeed == 0) world.gamespeed = lastspeed;
+        if (IsKeyReleased(KEY_SPACE) && world.gamespeed == 0) world.gamespeed = lastSpeed;
     }
     if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--; else if (IsKeyReleased(KEY_DOWN) && world.gamespeed <= 1) world.gamespeed = 3;
 
@@ -137,7 +156,7 @@ Vector2 snapToTile(Vector2 pos) {
 
 void handleColorInput(World& world) {
     static int index = 1;
-    
+
     if (IsKeyReleased(KEY_C)) {
         changingColor = !changingColor;
         if (!changingColor) world.note.clear();

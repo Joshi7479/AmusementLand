@@ -22,10 +22,9 @@ namespace {
         const Color mainPoleColor = ColorIsEqual(r.secondColor, BLANK) ? DARKBROWN : r.secondColor;
         const Vector2 left = {r.pos.x - half, r.pos.y};
         const Vector2 right = {r.pos.x + half, r.pos.y};
-
-        DrawRectangleLinesEx({left.x, left.y- TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4}, 1.0f, mainPoleColor);
-
-        DrawRectangle(left.x, left.y - TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4, DARKGRAY);
+        const Rectangle basePlate = {r.pos.x - half, r.pos.y - half, 2.0f * half, 2.0f * half};
+        DrawRectangleRec(basePlate, DARKGRAY);
+        DrawRectangleLinesEx(basePlate, 1.0f, mainPoleColor);
 
         for (int i = 0; i < spec.capacity; i++) {
             const Vector2 seat = swingSeatPos(r, i);
@@ -52,7 +51,7 @@ void drawRide(const Ride& r) {
     const Color mainColor   = ColorIsEqual(r.mainColor, BLANK)   ? YELLOW         : r.mainColor;
     const Color secondColor = ColorIsEqual(r.secondColor, BLANK) ? LIGHTGRAY      : r.secondColor;
     const Color seatColor   = ColorIsEqual(r.seatColor, BLANK)   ? spec.seatColor : r.seatColor;
-    if (r.type == RideType::Swing) {
+    if (r.type == RideType::Swing || r.type == RideType::SwingXL) {
         drawSwing(r, spec);
     } else {
         DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : mainColor);
@@ -171,7 +170,14 @@ void drawShop(Vector2 s) {
     const Vector2 mouse = GetMousePosition();
     int middleOverMouseForNote = mouse.x - (MeasureText(world.note.c_str(), 10) / 2);
     int middleOverMouseForAlarm= mouse.x - (MeasureText(world.alarm.c_str(), 10) / 2);
-    DrawText(world.alarm.c_str(), middleOverMouseForAlarm, static_cast<int>(mouse.y - 70.0f), 10, RED);
+    int alarmHeight;
+    if (world.alarm.find("\n") != std::string::npos) {
+        alarmHeight = 20;
+    } else {
+        alarmHeight = 10;
+    }
+    DrawRectangle(mouse.x - MeasureText(world.alarm.c_str(), 10) /2, static_cast<int>(mouse.y - 70.0f), MeasureText(world.alarm.c_str(), 10), alarmHeight, WHITE);
+    DrawText(world.alarm.c_str(),  middleOverMouseForAlarm,  static_cast<int>(mouse.y - 70.0f), 10, RED);
     int height;
     if (world.note.find("\n") != std::string::npos) {
         height = 20;
