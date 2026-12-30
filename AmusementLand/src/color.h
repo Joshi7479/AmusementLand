@@ -2,4 +2,6 @@
 
 #include "types.h"
 
-void changeColor(Ride& r);
+void changeSeatColor(Ride& r);
+void changeMainColor(Ride& r);
+void changeSecondColor(Ride& r);

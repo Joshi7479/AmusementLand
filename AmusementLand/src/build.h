@@ -8,6 +8,8 @@ struct BuildState {
     RideType selected = RideType::Small;
 };
 
+extern bool changingColor;
+
 void handleColorInput(World& world);
 
 Vector2 snapToTile(Vector2 pos);

@@ -1,13 +1,19 @@
-
 #include "color.h"
-
 #include "types.h"
 
-void changeColor(Ride& r) {
-    static const Color colors[] = {BLACK, DARKBLUE, BLUE, LIME, GREEN, DARKGREEN,
-                                   YELLOW, ORANGE, RED, PINK, WHITE};
-    constexpr int count = sizeof(colors) / sizeof(colors[0]);
+namespace {
 
-    r.colorIndex = (r.colorIndex + 1) % count;
-    r.seatColor = colors[r.colorIndex];
+    constexpr Color COLORS[] = {BLACK, DARKBLUE, BLUE, LIME, GREEN, DARKGREEN,
+                                YELLOW, ORANGE, RED, DARKBROWN, BROWN, PINK, WHITE};
+    constexpr int COLOR_COUNT = sizeof(COLORS) / sizeof(COLORS[0]);
+
+    void cycleColor(Color& color, int& index) {
+        index = (index + 1) % COLOR_COUNT;
+        color = COLORS[index];
+    }
+
 }
+
+void changeMainColor(Ride& r)   { cycleColor(r.mainColor, r.mainColorIndex); }
+void changeSecondColor(Ride& r) { cycleColor(r.secondColor, r.secondColorIndex); }
+void changeSeatColor(Ride& r)   { cycleColor(r.seatColor, r.seatColorIndex); }

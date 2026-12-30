@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+bool changingColor;
+
 namespace {
 
 bool contains(const std::vector<Vector2>& tiles, Vector2 tile) {
@@ -134,13 +136,34 @@ Vector2 snapToTile(Vector2 pos) {
 }
 
 void handleColorInput(World& world) {
-    if (!IsKeyReleased(KEY_C)) return;
+    static int index = 1;
+    
+    if (IsKeyReleased(KEY_C)) {
+        changingColor = !changingColor;
+        if (!changingColor) world.note.clear();
+    }
+    if (!changingColor) return;
+
+    if (IsKeyReleased(KEY_RIGHT)) index++;
+    if (IsKeyReleased(KEY_LEFT)) index--;
+    index = std::clamp(index, 1, 3);
+
+    const char* selectedColor = index == 1 ? "Main color"
+                              : index == 2 ? "Secondary color"
+                                           : "Seat color";
+
+    world.note = std::string("Arrow left/right to select, left click on a ride to change, C to exit; Current: ")
+        + selectedColor;
+
+    if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) return;
 
     for (Ride& r : world.rides) {
         const Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
-        if (CheckCollisionPointCircle(GetMousePosition(), center, specOf(r.type).seatRadius)) {
-            changeColor(r);
-        }
+        if (!CheckCollisionPointCircle(GetMousePosition(), center, specOf(r.type).seatRadius)) continue;
+
+        if (index == 1) changeMainColor(r);
+        else if (index == 2) changeSecondColor(r);
+        else changeSeatColor(r);
     }
 }
 

@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <fstream>
 #include <vector>
+#include <sstream>
+#include <string>
 
 namespace {
 
@@ -21,7 +23,37 @@ namespace {
 
         out << count << "\n";
         for (const Ride& r : rides) {
-            if (r.type == type) out << r.pos.x << " " << r.pos.y << "\n";
+            if (r.type != type) continue;
+            out << r.pos.x << " " << r.pos.y << " "
+                << static_cast<unsigned int>(ColorToInt(r.mainColor)) << " "
+                << static_cast<unsigned int>(ColorToInt(r.secondColor)) << " "
+                << static_cast<unsigned int>(ColorToInt(r.seatColor)) << " "
+                << r.mainColorIndex << " " << r.secondColorIndex << " " << r.seatColorIndex << "\n";
+        }
+    }
+
+    void readRides(std::ifstream& in, std::vector<Ride>& rides, RideType type) {
+        std::size_t n = 0;
+        in >> n;
+        for (std::size_t i = 0; i < n; i++) {
+            std::string line;
+            if (!std::getline(in >> std::ws, line)) return;
+            std::istringstream data(line);
+
+            Ride r{type, {}};
+            if (!(data >> r.pos.x >> r.pos.y)) return;
+
+            unsigned int mainValue, secondValue, seatValue;
+            int mainIndex, secondIndex, seatIndex;
+            if (data >> mainValue >> secondValue >> seatValue >> mainIndex >> secondIndex >> seatIndex) {
+                r.mainColor = GetColor(mainValue);
+                r.secondColor = GetColor(secondValue);
+                r.seatColor = GetColor(seatValue);
+                r.mainColorIndex = mainIndex;
+                r.secondColorIndex = secondIndex;
+                r.seatColorIndex = seatIndex;
+            }
+            rides.push_back(r);
         }
     }
 
@@ -66,11 +98,8 @@ void loadGame(World& world, const std::string& name) {
     readTiles(in, world.shops);
     readTiles(in, world.atm);
 
-    for (RideType type : ALL_RIDE_TYPES) {
-        std::vector<Vector2> positions;
-        readTiles(in, positions);
-        for (const Vector2& pos : positions) world.rides.push_back({type, pos});
-    }
+    world.rides.clear();
+    for (RideType type : ALL_RIDE_TYPES) readRides(in, world.rides, type);
 
     in >> totalTicks;
 }

@@ -19,9 +19,11 @@ namespace {
     void drawSwing(const Ride& r, const RideSpec& spec) {
         const float half = spec.outerRadius;
         const float distance = 2.0f * half / spec.capacity;
-        const Color pole = r.breakdown ? RED : BROWN;
+        const Color mainPoleColor = ColorIsEqual(r.secondColor, BLANK) ? DARKBROWN : r.secondColor;
         const Vector2 left = {r.pos.x - half, r.pos.y};
         const Vector2 right = {r.pos.x + half, r.pos.y};
+
+        DrawRectangleLinesEx({left.x, left.y- TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4}, 1.0f, mainPoleColor);
 
         DrawRectangle(left.x, left.y - TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4, DARKGRAY);
 
@@ -39,29 +41,27 @@ namespace {
             const Color seatColor = ColorIsEqual(r.seatColor, BLANK) ? spec.seatColor : r.seatColor;
             DrawRectangleRounded({seat.x - b / 2, seat.y - h / 2, b, h}, 0.4f, 4, seatColor);
         }
-        DrawLineEx(left, right, 6.0f, pole);
-        DrawCircleV(left, 7.0f, DARKBROWN);
-        DrawCircleV(right, 7.0f, DARKBROWN);
-        DrawRectangleLinesEx({left.x, left.y- TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4}, 1.0f, DARKBROWN);
+        DrawLineEx(left, right, 6.0f, mainPoleColor);
+        const Color poleColor = ColorIsEqual(r.mainColor, BLANK) ? DARKBROWN : r.mainColor;
+        DrawCircleV(left, 7.0f, poleColor);
+        DrawCircleV(right, 7.0f, poleColor);
     }
 
 void drawRide(const Ride& r) {
     const RideSpec& spec = specOf(r.type);
+    const Color mainColor   = ColorIsEqual(r.mainColor, BLANK)   ? YELLOW         : r.mainColor;
+    const Color secondColor = ColorIsEqual(r.secondColor, BLANK) ? LIGHTGRAY      : r.secondColor;
+    const Color seatColor   = ColorIsEqual(r.seatColor, BLANK)   ? spec.seatColor : r.seatColor;
     if (r.type == RideType::Swing) {
         drawSwing(r, spec);
     } else {
-        DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : YELLOW);
-        DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
+        DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : mainColor);
+        DrawCircleV(r.pos, 15.0f, secondColor);
 
         const float radius = seatRadiusOf(r);
         for (int i = 0; i < spec.capacity; i++) {
             const float angle = r.angle + i * (2.0f * PI / spec.capacity);
-            if (ColorIsEqual(r.seatColor, BLANK)) {
-                DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
-            } else {
-                DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, r.seatColor);
-            }
-
+            DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, seatColor);
         }
     }
 
@@ -172,6 +172,13 @@ void drawShop(Vector2 s) {
     int middleOverMouseForNote = mouse.x - (MeasureText(world.note.c_str(), 10) / 2);
     int middleOverMouseForAlarm= mouse.x - (MeasureText(world.alarm.c_str(), 10) / 2);
     DrawText(world.alarm.c_str(), middleOverMouseForAlarm, static_cast<int>(mouse.y - 70.0f), 10, RED);
+    int height;
+    if (world.note.find("\n") != std::string::npos) {
+        height = 20;
+    } else {
+        height = 10;
+    }
+    DrawRectangle(mouse.x - MeasureText(world.note.c_str(), 10) /2, static_cast<int>(mouse.y - 50.0f), MeasureText(world.note.c_str(), 10), height, BLUE);
     DrawText(world.note.c_str(),  middleOverMouseForNote,  static_cast<int>(mouse.y - 50.0f), 10, LIGHTGRAY);
     DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 10, LIGHTGRAY);
     DrawText(TextFormat("Phase: %i", dayCycle), 10, 70, 10, LIGHTGRAY);

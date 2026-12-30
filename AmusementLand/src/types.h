@@ -43,5 +43,7 @@ struct Ride {
     Color seatColor;
     Color mainColor;
     Color secondColor = BLANK;
-    int colorIndex = -1;
+    int mainColorIndex = 0;
+    int secondColorIndex = 0;
+    int seatColorIndex = 0;
 };
