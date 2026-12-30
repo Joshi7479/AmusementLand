@@ -15,15 +15,47 @@ void drawName(const int x, const int y, const char* name);
 
 namespace {
 
+    void drawSwing(const Ride& r, const RideSpec& spec) {
+        const float half = spec.outerRadius;
+        const float distance = 2.0f * half / spec.capacity;
+        const Color pole = r.breakdown ? RED : BROWN;
+        const Vector2 left = {r.pos.x - half, r.pos.y};
+        const Vector2 right = {r.pos.x + half, r.pos.y};
+
+        DrawRectangle(left.x, left.y - TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4, DARKGRAY);
+
+        for (int i = 0; i < spec.capacity; i++) {
+            const Vector2 seat = swingSeatPos(r, i);
+            const float x = seat.x;
+            const float size = 1.0f + (1.0f - std::cos(swingAngle(r, i))) * 0.8f;
+
+            const float b = distance * 0.6f * size;
+            const float h = b * 0.45f;
+
+            DrawEllipse(seat.x + 5, seat.y + 7, b / 2, h / 2, Fade(BLACK, 0.25f));
+            DrawLineEx({x - b * 0.35f, r.pos.y}, {seat.x - b * 0.35f, seat.y}, 2.0f, BLACK);
+            DrawLineEx({x + b * 0.35f, r.pos.y}, {seat.x + b * 0.35f, seat.y}, 2.0f, BLACK);
+            DrawRectangleRounded({seat.x - b / 2, seat.y - h / 2, b, h}, 0.4f, 4, spec.seatColor);
+        }
+        DrawLineEx(left, right, 6.0f, pole);
+        DrawCircleV(left, 7.0f, DARKBROWN);
+        DrawCircleV(right, 7.0f, DARKBROWN);
+        DrawRectangleLinesEx({left.x, left.y- TILE_SIZE * 2, TILE_SIZE * 4, TILE_SIZE * 4}, 1.0f, DARKBROWN);
+    }
+
 void drawRide(const Ride& r) {
     const RideSpec& spec = specOf(r.type);
-    DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : YELLOW);
-    DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
+    if (r.type == RideType::Swing) {
+        drawSwing(r, spec);
+    } else {
+        DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : YELLOW);
+        DrawCircleV(r.pos, 15.0f, LIGHTGRAY);
 
-    const float radius = seatRadiusOf(r);
-    for (int i = 0; i < spec.capacity; i++) {
-        const float angle = r.angle + i * (2.0f * PI / spec.capacity);
-        DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
+        const float radius = seatRadiusOf(r);
+        for (int i = 0; i < spec.capacity; i++) {
+            const float angle = r.angle + i * (2.0f * PI / spec.capacity);
+            DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
+        }
     }
 
     Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
@@ -71,7 +103,6 @@ void drawShop(Vector2 s) {
     DrawCircle(GetScreenWidth() / 2 + 60, GetScreenHeight() / 2, 20, ORANGE);
     DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 - 60, 20, ORANGE);
     DrawCircle(GetScreenWidth() / 2 - 60, GetScreenHeight() / 2, 20, ORANGE);
-    DrawText("Joshi7479's", (GetScreenWidth() - MeasureText("AmusementLand", 20)) / 2, GetScreenHeight() / 2 - fontSize * 1.5, fontSize, LIME);
 }
 
     void drawHud(const World& world, const std::string& parkName) {

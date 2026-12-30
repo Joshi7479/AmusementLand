@@ -14,6 +14,12 @@
 namespace {
 
 void followRide(Guest& g, const Ride& r) {
+    if (r.type == RideType::Swing) {
+        const Vector2 s = swingSeatPos(r, g.seat);
+        g.pos = {s.x - TILE_SIZE / 2.0f, s.y - TILE_SIZE / 2.0f};
+        g.target = g.pos;
+        return;
+    }
     const float angle = r.angle + g.seat * (2.0f * PI / specOf(r.type).capacity);
     const float radius = seatRadiusOf(r);
     g.pos.x = g.ridePos.x + std::cos(angle) * radius - TILE_SIZE / 2.0f;
@@ -186,7 +192,7 @@ void updateGuest(World& world, Guest& g, float simDt) {
         g.shopCooldown = 15.0f;
         world.coins += 2;
         g.money += atm_money;
-        std::cout << "ATM was used: " + atm_money << std::endl;
+        std::cout << "ATM was used: " << atm_money << std::endl;
         return;
     }
 

@@ -49,6 +49,9 @@ inline constexpr RideSpec RIDE_SPECS[RIDE_TYPE_COUNT] = {
     {"Special merry-go-round XL",
      "A special merry-go-round XL has a breakdown! Repair it with a middle click (-20$)!",
      450, 380, 16, 18, 20, 70.0f, 80.0f, 11.0f, 10.0f, true, GREEN},
+    {"Swing",
+    "A swing has a breakdown! Repair it with a middle click (-5$)!",
+    140, 100, 4, 6, 5, 30.0f, 40.0f, 9.0f, 10.0f, false, LIME},
 };
 
 inline const RideSpec& specOf(RideType type) {

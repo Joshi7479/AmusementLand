@@ -1,11 +1,11 @@
 #pragma once
 #include "raylib.h"
 
-enum class RideType { Small, Large, Special, SpecialXL };
+enum class RideType { Small, Large, Special, SpecialXL, Swing };
 
-inline constexpr int RIDE_TYPE_COUNT = 4;
+inline constexpr int RIDE_TYPE_COUNT = 5;
 inline constexpr RideType ALL_RIDE_TYPES[] = {
-    RideType::Small, RideType::Large, RideType::Special, RideType::SpecialXL
+    RideType::Small, RideType::Large, RideType::Special, RideType::SpecialXL, RideType::Swing
 };
 
 enum class GuestState {

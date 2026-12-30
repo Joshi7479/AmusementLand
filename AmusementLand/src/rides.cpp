@@ -1,6 +1,7 @@
 #include "rides.h"
 
 #include <cmath>
+#include <algorithm>
 
 #include "render.h"
 
@@ -37,8 +38,10 @@ void checkBreakdown(World& world, Ride& r, float simDt) {
 
 void tryRepair(World& world, Ride& r) {
     const RideSpec& spec = specOf(r.type);
-    if (!IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE)) return;
-    if (!CheckCollisionPointCircle(GetMousePosition(), r.pos, spec.outerRadius)) return;
+    bool type_is_swing = false;
+    if (r.type == RideType::Swing) type_is_swing = true;
+    if (!IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE) && !type_is_swing) return;
+    if (!CheckCollisionPointCircle(GetMousePosition(), r.pos, spec.outerRadius) && !type_is_swing) return;
 
     r.breakdown = false;
     r.breakdownTimer = 0.0f;
@@ -101,6 +104,23 @@ float seatRadiusOf(const Ride& ride) {
     return spec.seatRadius - 20.0f * s * s;
 }
 
+float swingAngle(const Ride& r, int seat) {
+    if (r.phase == 0) return 0.0f;
+
+    const float duration = specOf(r.type).duration;
+    const float staerke = std::clamp(std::min(r.timer, duration - r.timer) / 2.0f, 0.0f, 1.0f);
+    return staerke * std::sin(r.angle * 2.0f + seat * 1.3f);
+}
+
+Vector2 swingSeatPos(const Ride& r, int seat) {
+    const RideSpec& spec = specOf(r.type);
+    const float halb = spec.outerRadius;
+    const float abstand = 2.0f * halb / spec.capacity;
+
+    return {r.pos.x - halb + abstand * (seat + 0.5f),
+            r.pos.y + std::sin(swingAngle(r, seat)) * halb * 0.8f};
+}
+
 const Ride* findRide(const World& world, Vector2 pos) {
     for (const Ride& r : world.rides) {
         if (r.pos.x == pos.x && r.pos.y == pos.y) return &r;
@@ -118,8 +138,6 @@ void updateRides(World& world, float simDt, bool canRepair) {
             if (canRepair) tryRepair(world, r);
             continue;
         }
-
-        r.timer += simDt;
 
         r.timer += simDt;
 
