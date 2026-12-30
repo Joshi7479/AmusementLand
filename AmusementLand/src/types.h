@@ -40,4 +40,8 @@ struct Ride {
     int phase = 0;
     bool breakdown = false;
     int profit = 0;
+    Color seatColor;
+    Color mainColor;
+    Color secondColor = BLANK;
+    int colorIndex = -1;
 };

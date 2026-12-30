@@ -5,6 +5,7 @@
 #include <ostream>
 
 #include "build.h"
+#include "color.h"
 #include "rides.h"
 
 int totalTicks = 0;
@@ -35,7 +36,8 @@ namespace {
             DrawEllipse(seat.x + 5, seat.y + 7, b / 2, h / 2, Fade(BLACK, 0.25f));
             DrawLineEx({x - b * 0.35f, r.pos.y}, {seat.x - b * 0.35f, seat.y}, 2.0f, BLACK);
             DrawLineEx({x + b * 0.35f, r.pos.y}, {seat.x + b * 0.35f, seat.y}, 2.0f, BLACK);
-            DrawRectangleRounded({seat.x - b / 2, seat.y - h / 2, b, h}, 0.4f, 4, spec.seatColor);
+            const Color seatColor = ColorIsEqual(r.seatColor, BLANK) ? spec.seatColor : r.seatColor;
+            DrawRectangleRounded({seat.x - b / 2, seat.y - h / 2, b, h}, 0.4f, 4, seatColor);
         }
         DrawLineEx(left, right, 6.0f, pole);
         DrawCircleV(left, 7.0f, DARKBROWN);
@@ -54,15 +56,20 @@ void drawRide(const Ride& r) {
         const float radius = seatRadiusOf(r);
         for (int i = 0; i < spec.capacity; i++) {
             const float angle = r.angle + i * (2.0f * PI / spec.capacity);
-            DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
+            if (ColorIsEqual(r.seatColor, BLANK)) {
+                DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, spec.seatColor);
+            } else {
+                DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, r.seatColor);
+            }
+
         }
     }
 
     Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
-    if (CheckCollisionPointCircle(GetMousePosition(), center, spec.seatRadius)) {
-        int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
-        drawName(textX, r.pos.y - spec.outerRadius, spec.name);
-    }
+        if (CheckCollisionPointCircle(GetMousePosition(), center, spec.seatRadius)) {
+            int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
+            drawName(textX, r.pos.y - spec.outerRadius, spec.name);
+        }
 }
 
 void drawShop(Vector2 s) {

@@ -1,5 +1,6 @@
 #include "save.h"
 #include "render.h"
+#include "color.h"
 
 #include <cstddef>
 #include <fstream>

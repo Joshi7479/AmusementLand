@@ -1,5 +1,6 @@
 #include "build.h"
 #include "render.h"
+#include "color.h"
 
 #include <algorithm>
 #include <cmath>
@@ -130,6 +131,17 @@ Vector2 snapToTile(Vector2 pos) {
         std::floor(pos.x / TILE_SIZE) * TILE_SIZE,
         std::floor(pos.y / TILE_SIZE) * TILE_SIZE
     };
+}
+
+void handleColorInput(World& world) {
+    if (!IsKeyReleased(KEY_C)) return;
+
+    for (Ride& r : world.rides) {
+        const Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
+        if (CheckCollisionPointCircle(GetMousePosition(), center, specOf(r.type).seatRadius)) {
+            changeColor(r);
+        }
+    }
 }
 
 void updateBuilding(World& world, BuildState& build) {

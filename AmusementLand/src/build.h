@@ -8,7 +8,7 @@ struct BuildState {
     RideType selected = RideType::Small;
 };
 
-
+void handleColorInput(World& world);
 
 Vector2 snapToTile(Vector2 pos);
 

@@ -67,7 +67,7 @@ int main() {
             world.updateAlarm(dt);
             updateRides(world, simDt, build.mode == BuildMode::None);
             updateGuests(world, simDt);
-
+            handleColorInput(world);
             drawGame(world, *name);
         }
 
