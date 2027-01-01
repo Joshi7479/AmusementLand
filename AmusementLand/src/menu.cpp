@@ -16,6 +16,7 @@ bool pauseMenu = false;
 bool resume = false;
 bool back = false;
 bool allowEscape = false;
+bool sandbox = false;
 
 std::optional<std::string> runMenu() {
     char textBuffer[64] = "name";
@@ -87,22 +88,42 @@ std::optional<std::string> runMenu() {
 
 void runNewParkMenu() {
     const char* title = "Choose the biome for your park! (1: Grassland, 2: Desert)";
+    char enabledText[8] = "Enabled";
+    char disabledText[9] = "Disabled";
+    const char* sandboxHint = "Toggle Sandbox mode by pushing S; Current state: %s";
     const int fontSize = 30;
+    sandbox = false;
+    bool stopped = true;
 
     while (!WindowShouldClose()) {
         BeginDrawing();
-        ClearBackground(DARKGREEN);
+        Color background;
+        if (biome == 1) background = DARKGREEN;
+        else background = BEIGE;
+        ClearBackground(background);
         const int width = MeasureText(title, fontSize);
         const int x = (GetScreenWidth() - width) / 2;
         DrawRectangle(x - 10, 15, width + 20, fontSize + 10, BLUE);
         DrawText(title, x, 20, fontSize, GREEN);
+        const char* sandboxText = TextFormat(sandboxHint, sandbox ? "Enabled" : "Disabled");
+        const int sandboxX = (GetScreenWidth() - MeasureText(sandboxText, fontSize)) / 2;
+        DrawText(sandboxText, sandboxX, 50, fontSize, BLACK);
         EndDrawing();
 
-        if (IsKeyReleased(KEY_ONE)) { biome = 1; break; }
-        if (IsKeyReleased(KEY_TWO)) { biome = 2; break; }
+        if (IsKeyReleased(KEY_ONE)) biome = 1;
+        if (IsKeyReleased(KEY_TWO)) biome = 2;
+        if (IsKeyReleased(KEY_S)) sandbox = !sandbox;
+        if (IsKeyReleased(KEY_ESCAPE)) {
+            back = true;
+            break;
+        }
+        if (IsKeyPressed(KEY_ENTER)) {
+            stopped = false;
+            break;
+        }
     }
-
-    newPark = false;
+    if (!stopped) newPark = false;
+    else newPark = true;
 }
 
 void runPauseMenu() {

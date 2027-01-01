@@ -88,7 +88,7 @@ void placeTiles(World& world, std::vector<Vector2>& target, const std::vector<Ve
         return;
     }
     target.insert(target.end(), tiles.begin(), tiles.end());
-    world.coins -= price;
+    if (!world.sandbox) world.coins -= price;
 }
 
 void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refund) {
@@ -124,7 +124,7 @@ void placeRide(World& world, RideType type, Vector2 pos) {
         world.setAlarm("Not enough coins!");
     } else {
         world.rides.push_back({type, pos});
-        world.coins -= spec.price;
+        if (!world.sandbox) world.coins -= spec.price;
         world.parkstars++;
     }
 }

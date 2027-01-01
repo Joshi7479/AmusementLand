@@ -62,6 +62,7 @@ int main() {
                 runNewParkMenu();
             } else {
                 world.biome = biome;
+                world.sandbox = sandbox;
             }
 
             if (pauseMenu) {

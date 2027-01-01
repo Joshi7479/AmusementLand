@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <fstream>
+#include <iostream>
 #include <vector>
 #include <sstream>
 #include <string>
@@ -221,7 +222,8 @@ void saveGame(const World& world, const std::string& name) {
     writeShops(out, world.shops);
     writeATMs(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
-    out << time;
+    out << time << " " << world.sandbox << "\n";
+    std::cout << world.sandbox << std::endl;
 }
 
 void loadGame(World& world, const std::string& name) {
@@ -241,4 +243,6 @@ void loadGame(World& world, const std::string& name) {
     for (RideType type : ALL_RIDE_TYPES) readRides(in, world.rides, type);
 
     in >> totalTicks;
+    in >> world.sandbox;
+    sandbox = world.sandbox;
 }

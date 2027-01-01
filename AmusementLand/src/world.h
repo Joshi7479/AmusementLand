@@ -31,4 +31,5 @@ struct World {
     int guestLimit() const;
     int randomInt(int min, int max);
     int biome;
+    bool sandbox = false;
 };

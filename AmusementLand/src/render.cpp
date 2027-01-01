@@ -158,7 +158,8 @@ void drawShop(Shop s) {
     DrawText("\\", 10, 30, 1, LIGHTGRAY);
     DrawText(" |", 9, 30, 1, LIGHTGRAY);
 
-    DrawText(TextFormat("%i $", world.coins), 10, 40, 10, LIGHTGRAY);
+    if (!world.sandbox) DrawText(TextFormat("%i $", world.coins), 10, 40, 10, LIGHTGRAY);
+    else DrawText(TextFormat("Infinite Money", world.coins), 10, 40, 10, LIGHTGRAY);
     if (world.gamespeed != 0) DrawText(TextFormat("Game speed: %i", world.gamespeed), 10, 50, 10, LIGHTGRAY);
     else if (i<30){
         DrawText(TextFormat("Game paused"), 10, 50, 10, LIGHTGRAY);
@@ -219,7 +220,7 @@ void drawShop(Shop s) {
 
     DrawText(TextFormat("Phase: %s", dayCycleDisplay), 10, 70, 10, LIGHTGRAY);
     DrawText(TextFormat("Park state: %s", parkState), 10, 80, 10, parkStateColor);
-
+    if (world.sandbox) DrawText("Sandbox mode", 10, 90, 10, YELLOW);
 }
 
 }

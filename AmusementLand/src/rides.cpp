@@ -42,6 +42,11 @@ void tryRepair(World& world, Ride& r) {
     if (r.type == RideType::Swing || r.type == RideType::SwingXL) type_is_swing = true;
     if (!IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE) && !type_is_swing) return;
     if (!CheckCollisionPointCircle(GetMousePosition(), r.pos, spec.outerRadius) && !type_is_swing) return;
+    if (world.sandbox) {
+        r.breakdown = false;
+        r.breakdownTimer = 0.0f;
+        world.breakdownCooldown = BREAKDOWN_MIN_GAP;
+    }
 
     r.breakdown = false;
     r.breakdownTimer = 0.0f;

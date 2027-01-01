@@ -10,3 +10,4 @@ extern bool pauseMenu;
 extern bool resume;
 extern bool back;
 extern bool allowEscape;
+extern bool sandbox;
