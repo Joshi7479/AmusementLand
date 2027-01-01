@@ -17,8 +17,14 @@ bool contains(const std::vector<Vector2>& tiles, Vector2 tile) {
     });
 }
 
+    std::vector<Vector2> shopPositions(const World& world) {
+    std::vector<Vector2> positions;
+    for (const Shop& s : world.shops) positions.push_back(s.pos);
+    return positions;
+}
+
 bool isOccupied(const World& world, Vector2 tile) {
-    return contains(world.paths, tile) || contains(world.entries, tile) || contains(world.shops, tile)
+    return contains(world.paths, tile) || contains(world.entries, tile) || contains(shopPositions(world), tile)
         || contains(world.atm, tile);
 }
 
@@ -77,7 +83,8 @@ void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refun
 }
 
 bool rideFits(const World& world, RideType type, Vector2 pos) {
-    for (const auto* tiles : {&world.paths, &world.entries, &world.shops, &world.atm}) {
+    const std::vector<Vector2> shops = shopPositions(world);
+    for (const auto* tiles : {&world.paths, &world.entries, &shops, &world.atm}) {
         for (const Vector2& t : *tiles) {
             if (rideHitsRect(type, pos, {t.x, t.y, TILE_SIZE, TILE_SIZE})) return false;
         }
@@ -171,7 +178,7 @@ void handleColorInput(World& world) {
                               : index == 2 ? "Secondary color"
                                            : "Seat color";
 
-    world.note = std::string("Arrow left/right to select, left click on a ride to change, C to exit; Current: ")
+    world.note = std::string("Arrow left/right to select, left click on a ride to change the Color, C to exit; Current: ")
         + selectedColor;
 
     if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) return;
@@ -184,6 +191,17 @@ void handleColorInput(World& world) {
         else if (index == 2) changeSecondColor(r);
         else changeSeatColor(r);
     }
+
+    for (Shop& s : world.shops) {
+        const Vector2 center = {s.pos.x + TILE_SIZE / 2.0f, s.pos.y + TILE_SIZE / 2.0f};
+        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+
+        if (index == 1) changeMainShopColor(s);
+        else if (index == 2) changeSecondShopColor(s);
+        else world.alarm = "Shops have no seat Color!";
+    }
+
+
 }
 
 void updateBuilding(World& world, BuildState& build) {
@@ -209,8 +227,19 @@ void updateBuilding(World& world, BuildState& build) {
     }
     case BuildMode::Shop:
         world.note = "Left click to place shop fields (-50$), right click to sell (+25$)";
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.shops, {tile}, SHOP_PRICE);
-        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.shops, tile, SHOP_RESELL);
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                std::vector<Vector2> positions = shopPositions(world);
+                const auto before = positions.size();
+                placeTiles(world, positions, {tile}, SHOP_PRICE);
+                if (positions.size() > before) world.shops.push_back({tile});
+            }
+            if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+                const auto end = std::remove_if(world.shops.begin(), world.shops.end(), [&](const Shop& s) {
+                    return s.pos.x == tile.x && s.pos.y == tile.y;
+                });
+                world.coins += static_cast<int>(world.shops.end() - end) * SHOP_RESELL;
+                world.shops.erase(end, world.shops.end());
+            }
         break;
 
     case BuildMode::Entry:

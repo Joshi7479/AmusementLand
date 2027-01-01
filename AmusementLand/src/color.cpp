@@ -17,3 +17,5 @@ namespace {
 void changeMainColor(Ride& r)   { cycleColor(r.mainColor, r.mainColorIndex); }
 void changeSecondColor(Ride& r) { cycleColor(r.secondColor, r.secondColorIndex); }
 void changeSeatColor(Ride& r)   { cycleColor(r.seatColor, r.seatColorIndex); }
+void changeMainShopColor(Shop& s)   { cycleColor(s.primaryColor, s.primaryColorIndex); }
+void changeSecondShopColor(Shop& s) { cycleColor(s.secondaryColor, s.secondaryColorIndex); }

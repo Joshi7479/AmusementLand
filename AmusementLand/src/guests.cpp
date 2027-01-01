@@ -31,9 +31,9 @@ bool nextToShop(const World& world, const Guest& g) {
 
     if (dayCycle == 0) return false;
 
-    for (const Vector2& s : world.shops) {
-        const bool horizontal = s.y == g.pos.y && std::fabs(s.x - g.pos.x) == TILE_SIZE;
-        const bool vertical = s.x == g.pos.x && std::fabs(s.y - g.pos.y) == TILE_SIZE;
+    for (const Shop& s : world.shops) {
+        const bool horizontal = s.pos.y == g.pos.y && std::fabs(s.pos.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = s.pos.x == g.pos.x && std::fabs(s.pos.y - g.pos.y) == TILE_SIZE;
         if (horizontal || vertical) return true;
     }
     return false;

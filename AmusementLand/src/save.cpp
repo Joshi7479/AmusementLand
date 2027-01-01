@@ -32,6 +32,22 @@ namespace {
         }
     }
 
+    void writeShops(std::ofstream& out, const std::vector<Shop>& shops) {
+        std::size_t count = 0;
+
+        for (const Shop& s : shops) {
+            count++;
+        }
+
+        out << count << "\n";
+        for (const Shop& s : shops) {
+            out << s.pos.x << " " << s.pos.y << " "
+                << static_cast<unsigned int>(ColorToInt(s.primaryColor)) << " "
+                << static_cast<unsigned int>(ColorToInt(s.secondaryColor)) << " "
+                << s.primaryColorIndex << " " << s.secondaryColorIndex << " " << "\n";
+        }
+    }
+
     void readRides(std::ifstream& in, std::vector<Ride>& rides, RideType type) {
         std::size_t n = 0;
         in >> n;
@@ -54,6 +70,29 @@ namespace {
                 r.seatColorIndex = seatIndex;
             }
             rides.push_back(r);
+        }
+    }
+
+    void readShops(std::ifstream& in, std::vector<Shop>& shops) {
+        std::size_t n = 0;
+        in >> n;
+        for (std::size_t i = 0; i < n; i++) {
+            std::string line;
+            if (!std::getline(in >> std::ws, line)) return;
+            std::istringstream data(line);
+
+            Shop s{{}};
+            if (!(data >> s.pos.x >> s.pos.y)) return;
+
+            unsigned int mainValue, secondValue;
+            int mainIndex, secondIndex;
+            if (data >> mainValue >> secondValue >> mainIndex >> secondIndex) {
+                s.primaryColor = GetColor(mainValue);
+                s.secondaryColor = GetColor(secondValue);
+                s.primaryColorIndex = mainIndex;
+                s.secondaryColorIndex = secondIndex;
+            }
+            shops.push_back(s);
         }
     }
 
@@ -82,7 +121,7 @@ void saveGame(const World& world, const std::string& name) {
     out << world.coins << " " << world.parkstars << "\n";
     writeTiles(out, world.paths);
     writeTiles(out, world.entries);
-    writeTiles(out, world.shops);
+    writeShops(out, world.shops);
     writeTiles(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time;
@@ -95,7 +134,7 @@ void loadGame(World& world, const std::string& name) {
     in >> world.coins >> world.parkstars;
     readTiles(in, world.paths);
     readTiles(in, world.entries);
-    readTiles(in, world.shops);
+    readShops(in, world.shops);
     readTiles(in, world.atm);
 
     world.rides.clear();

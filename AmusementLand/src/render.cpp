@@ -71,14 +71,18 @@ void drawRide(const Ride& r) {
         }
 }
 
-void drawShop(Vector2 s) {
+void drawShop(Shop s) {
     const float stripe = TILE_SIZE / 4.0f;
+    Color primary = SKYBLUE;
+    Color secondary = WHITE;
+    if (!ColorIsEqual(s.primaryColor, BLANK)) primary = s.primaryColor;
+    if (!ColorIsEqual(s.secondaryColor, BLANK)) secondary = s.secondaryColor;
     for (int i = 0; i < 4; i++) {
-        DrawRectangleV({s.x + i * stripe, s.y}, {stripe, TILE_SIZE}, (i % 2 == 0) ? SKYBLUE : WHITE);
+        DrawRectangleV({s.pos.x + i * stripe, s.pos.y}, {stripe, TILE_SIZE}, (i % 2 == 0) ? primary : secondary);
     }
-    Vector2 center = {s.x + TILE_SIZE / 2.0f, s.y + TILE_SIZE / 2.0f};
+    Vector2 center = {s.pos.x + TILE_SIZE / 2.0f, s.pos.y + TILE_SIZE / 2.0f};
     if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) {
-        drawName(s.x, s.y, "Shop");
+        drawName(s.pos.x, s.pos.y, "Shop");
     }
 }
 
@@ -144,7 +148,7 @@ void drawShop(Vector2 s) {
     static int textWidth = MeasureText(TextFormat("Park name: %s", parkName.c_str()), 10);
     int daySize = MeasureText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10);
     if (textWidth < daySize) textWidth = daySize;
-    DrawRectangle(0, 0, textWidth + 20, 90, BLUE);
+    DrawRectangle(0, 0, textWidth + 20, 100, BLUE);
 
     DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 10, LIGHTGRAY);
     DrawText(TextFormat("Guests:%i/%i", static_cast<int>(world.guests.size()), world.guestLimit()), 10, 20, 10, LIGHTGRAY);
@@ -187,7 +191,35 @@ void drawShop(Vector2 s) {
     DrawRectangle(mouse.x - MeasureText(world.note.c_str(), 10) /2, static_cast<int>(mouse.y - 50.0f), MeasureText(world.note.c_str(), 10), height, BLUE);
     DrawText(world.note.c_str(),  middleOverMouseForNote,  static_cast<int>(mouse.y - 50.0f), 10, LIGHTGRAY);
     DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 10, LIGHTGRAY);
-    DrawText(TextFormat("Phase: %i", dayCycle), 10, 70, 10, LIGHTGRAY);
+    const char* dayCycleDisplay = "";
+    const char* parkState = "Open";
+    Color parkStateColor = GREEN;
+    static int colorIndex = 0;
+
+    if (dayCycle == 0) {
+        dayCycleDisplay = "Evening";
+        parkState = "CLOSED";
+        if (colorIndex < 60) {
+            parkStateColor = RED;
+            colorIndex++;
+        } else {
+            parkStateColor = WHITE;
+            colorIndex++;
+            if (colorIndex >= 120) colorIndex = 0;
+        }
+    } else if (dayCycle == 2) {
+        parkState = "Open";
+        dayCycleDisplay = "Day";
+        parkStateColor = GREEN;
+    } else {
+        parkState = "Open";
+        dayCycleDisplay = "Morning";
+        parkStateColor = GREEN;
+    }
+
+    DrawText(TextFormat("Phase: %s", dayCycleDisplay), 10, 70, 10, LIGHTGRAY);
+    DrawText(TextFormat("Park state: %s", parkState), 10, 80, 10, parkStateColor);
+
 }
 
 }
@@ -220,7 +252,7 @@ void drawGame(const World& world, const std::string& parkName) {
         DrawCircleV(center, 6.0f, SKYBLUE);
     }
 
-    for (const Vector2& s : world.shops) drawShop(s);
+    for (const Shop& s : world.shops) drawShop(s);
 
     for (const Vector2& a : world.atm) {
         DrawRectangleV(a, {TILE_SIZE, TILE_SIZE}, YELLOW);

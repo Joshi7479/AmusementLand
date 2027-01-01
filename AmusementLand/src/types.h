@@ -47,3 +47,11 @@ struct Ride {
     int secondColorIndex = 0;
     int seatColorIndex = 0;
 };
+
+struct Shop {
+    Vector2 pos;
+    Color primaryColor;
+    Color secondaryColor;
+    int primaryColorIndex = 0;
+    int secondaryColorIndex = 0;
+};
