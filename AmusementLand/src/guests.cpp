@@ -43,9 +43,9 @@ bool nextToShop(const World& world, const Guest& g) {
 
     if (dayCycle == 0) return false;
 
-    for (const Vector2& a : world.atm) {
-        const bool horizontal = a.y == g.pos.y && std::fabs(a.x - g.pos.x) == TILE_SIZE;
-        const bool vertical = a.x == g.pos.x && std::fabs(a.y - g.pos.y) == TILE_SIZE;
+    for (const ATM& a : world.atm) {
+        const bool horizontal = a.pos.y == g.pos.y && std::fabs(a.pos.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = a.pos.x == g.pos.x && std::fabs(a.pos.y - g.pos.y) == TILE_SIZE;
         if (horizontal || vertical) return true;
     }
     return false;
@@ -55,9 +55,9 @@ bool nextToEntry(const World& world, const Guest& g) {
 
     if (dayCycle == 1) return false;
 
-    for (const Vector2& e : world.entries) {
-        const bool horizontal = e.y == g.pos.y && std::fabs(e.x - g.pos.x) == TILE_SIZE;
-        const bool vertical = e.x == g.pos.x && std::fabs(e.y - g.pos.y) == TILE_SIZE;
+    for (const Entry& e : world.entries) {
+        const bool horizontal = e.pos.y == g.pos.y && std::fabs(e.pos.x - g.pos.x) == TILE_SIZE;
+        const bool vertical = e.pos.x == g.pos.x && std::fabs(e.pos.y - g.pos.y) == TILE_SIZE;
         if (horizontal || vertical && g.money <=50) return true;
     }
     return false;
@@ -103,10 +103,10 @@ void chooseNextTile(World& world, Guest& g) {
     std::vector<Vector2> forward;
     std::vector<Vector2> all;
     for (const Vector2& dir : neighbors) {
-        for (const Vector2& p : world.paths) {
-            if (p.x != dir.x || p.y != dir.y) continue;
-            all.push_back(p);
-            if (p.x != g.lastTile.x || p.y != g.lastTile.y) forward.push_back(p);
+        for (const Path& p : world.paths) {
+            if (p.pos.x != dir.x || p.pos.y != dir.y) continue;
+            all.push_back(p.pos);
+            if (p.pos.x != g.lastTile.x || p.pos.y != g.lastTile.y) forward.push_back(p.pos);
         }
     }
 
@@ -174,8 +174,8 @@ void updateGuest(World& world, Guest& g, float simDt) {
     }
 
     bool cameFromEntry = false;
-    for (const Vector2& e : world.entries) {
-        if (e.x == g.lastTile.x && e.y == g.lastTile.y) cameFromEntry = true;
+    for (const Entry& e : world.entries) {
+        if (e.pos.x == g.lastTile.x && e.pos.y == g.lastTile.y) cameFromEntry = true;
     }
 
     if (!cameFromEntry && nextToEntry(world, g) && world.randomInt(0, 10) == 0 && g.money < 50 || dayCycle == 0 && nextToEntry(world, g)) {
@@ -215,7 +215,7 @@ void spawnGuests(World& world, float simDt) {
     if (static_cast<int>(world.guests.size()) >= world.guestLimit()) return;
 
     if (!world.entries.empty() && world.randomInt(0, 3) == 1) {
-        const Vector2 start = world.entries[0];
+        const Vector2 start = {world.entries[0].pos.x, world.entries[0].pos.y };
         world.guests.push_back({start, start, start});
         world.coins += ENTRY_FEE;
         guestCount++;

@@ -10,11 +10,6 @@
 
 namespace {
 
-    void writeTiles(std::ofstream& out, const std::vector<Vector2>& tiles) {
-        out << tiles.size() << "\n";
-        for (const Vector2& t : tiles) out << t.x << " " << t.y << "\n";
-    }
-
     void writeRides(std::ofstream& out, const std::vector<Ride>& rides, RideType type) {
         std::size_t count = 0;
         for (const Ride& r : rides) {
@@ -45,6 +40,52 @@ namespace {
                 << static_cast<unsigned int>(ColorToInt(s.primaryColor)) << " "
                 << static_cast<unsigned int>(ColorToInt(s.secondaryColor)) << " "
                 << s.primaryColorIndex << " " << s.secondaryColorIndex << " " << "\n";
+        }
+    }
+
+    void writePaths(std::ofstream& out, const std::vector<Path>& paths) {
+        std::size_t count = 0;
+
+        for (const Path& p : paths) {
+            count++;
+        }
+
+        out << count << "\n";
+        for (const Path& p : paths) {
+            out << p.pos.x << " " << p.pos.y << " "
+                << static_cast<unsigned int>(ColorToInt(p.primaryColor)) << " "
+                << p.primaryColorIndex << " " << "\n";
+        }
+    }
+
+    void writeEntries(std::ofstream& out, const std::vector<Entry>& entries) {
+        std::size_t count = 0;
+
+        for (const Entry& e : entries) {
+            count++;
+        }
+
+        out << count << "\n";
+        for (const Entry& e : entries) {
+            out << e.pos.x << " " << e.pos.y << " "
+                << static_cast<unsigned int>(ColorToInt(e.primaryColor)) << " "
+                << e.primaryColorIndex << " " << "\n";
+        }
+    }
+
+    void writeATMs(std::ofstream& out, const std::vector<ATM>& atms) {
+        std::size_t count = 0;
+
+        for (const ATM& a : atms) {
+            count++;
+        }
+
+        out << count << "\n";
+        for (const ATM& a : atms) {
+            out << a.pos.x << " " << a.pos.y << " "
+                << static_cast<unsigned int>(ColorToInt(a.primaryColor)) << " "
+                << static_cast<unsigned int>(ColorToInt(a.secondaryColor)) << " "
+                << a.primaryColorIndex << " " << a.secondaryColorIndex << " " << "\n";
         }
     }
 
@@ -96,13 +137,68 @@ namespace {
         }
     }
 
-    void readTiles(std::ifstream& in, std::vector<Vector2>& tiles) {
+    void readPaths(std::ifstream& in, std::vector<Path>& paths) {
         std::size_t n = 0;
         in >> n;
         for (std::size_t i = 0; i < n; i++) {
-            Vector2 t;
-            if (!(in >> t.x >> t.y)) return;
-            tiles.push_back(t);
+            std::string line;
+            if (!std::getline(in >> std::ws, line)) return;
+            std::istringstream data(line);
+
+            Path p{{}};
+            if (!(data >> p.pos.x >> p.pos.y)) return;
+
+            unsigned int mainValue;
+            int mainIndex;
+            if (data >> mainValue >> mainIndex) {
+                p.primaryColor = GetColor(mainValue);
+                p.primaryColorIndex = mainIndex;
+            }
+            paths.push_back(p);
+        }
+    }
+
+    void readEntries(std::ifstream& in, std::vector<Entry>& entries) {
+        std::size_t n = 0;
+        in >> n;
+        for (std::size_t i = 0; i < n; i++) {
+            std::string line;
+            if (!std::getline(in >> std::ws, line)) return;
+            std::istringstream data(line);
+
+            Entry e{{}};
+            if (!(data >> e.pos.x >> e.pos.y)) return;
+
+            unsigned int mainValue;
+            int mainIndex;
+            if (data >> mainValue >> mainIndex) {
+                e.primaryColor = GetColor(mainValue);
+                e.primaryColorIndex = mainIndex;
+            }
+            entries.push_back(e);
+        }
+    }
+
+    void readATMs(std::ifstream& in, std::vector<ATM>& atms) {
+        std::size_t n = 0;
+        in >> n;
+        for (std::size_t i = 0; i < n; i++) {
+            std::string line;
+            if (!std::getline(in >> std::ws, line)) return;
+            std::istringstream data(line);
+
+            ATM a{{}};
+            if (!(data >> a.pos.x >> a.pos.y)) return;
+
+            unsigned int mainValue, secondValue;
+            int mainIndex, secondIndex;
+            if (data >> mainValue >> secondValue >> mainIndex >> secondIndex) {
+                a.primaryColor = GetColor(mainValue);
+                a.secondaryColor = GetColor(secondValue);
+                a.primaryColorIndex = mainIndex;
+                a.secondaryColorIndex = secondIndex;
+            }
+            atms.push_back(a);
         }
     }
 
@@ -119,10 +215,10 @@ void saveGame(const World& world, const std::string& name) {
 
     std::ofstream out(name + ".amusave");
     out << world.coins << " " << world.parkstars << "\n";
-    writeTiles(out, world.paths);
-    writeTiles(out, world.entries);
+    writePaths(out, world.paths);
+    writeEntries(out, world.entries);
     writeShops(out, world.shops);
-    writeTiles(out, world.atm);
+    writeATMs(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time;
 }
@@ -132,10 +228,10 @@ void loadGame(World& world, const std::string& name) {
     if (!in) return;
 
     in >> world.coins >> world.parkstars;
-    readTiles(in, world.paths);
-    readTiles(in, world.entries);
+    readPaths(in, world.paths);
+    readEntries(in, world.entries);
     readShops(in, world.shops);
-    readTiles(in, world.atm);
+    readATMs(in, world.atm);
 
     world.rides.clear();
     for (RideType type : ALL_RIDE_TYPES) readRides(in, world.rides, type);

@@ -10,6 +10,9 @@ inline constexpr int SHOP_RESELL = 25;
 inline constexpr int ENTRY_PRICE = 50;
 inline constexpr int ENTRY_RESELL = 25;
 inline constexpr int ENTRY_FEE = 10;
+inline constexpr int ATM_PRICE = 10;
+inline constexpr int ATM_RESELL = 10;
+inline constexpr int ATM_FEE = 5;
 
 inline constexpr int BASE_MAX_GUESTS = 20;
 inline constexpr int GUESTS_PER_STAR = 2;

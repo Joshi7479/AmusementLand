@@ -234,11 +234,20 @@ void drawGame(const World& world, const std::string& parkName) {
     BeginDrawing();
     ClearBackground(DARKGREEN);
 
-    for (const Vector2& p : world.paths) DrawRectangleV(p, {TILE_SIZE, TILE_SIZE}, DARKGRAY);
-    for (const Vector2& e : world.entries) {
-        DrawRectangleV(e, {TILE_SIZE, TILE_SIZE}, BLUE);
-        Vector2 center = {e.x + TILE_SIZE / 2.0f, e.y + TILE_SIZE / 2.0f};
-        if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) drawName(e.x, e.y, "Entry ");
+    for (const Path& p : world.paths) {
+        Color main = DARKGRAY;
+        if (!ColorIsEqual(p.primaryColor, BLANK)) main = p.primaryColor;
+        DrawRectangleV(p.pos, {TILE_SIZE, TILE_SIZE}, main);
+        DrawRectangleLines(p.pos.x, p.pos.y, TILE_SIZE, TILE_SIZE, BLACK);
+        DrawLine(p.pos.x, p.pos.y + TILE_SIZE / 2, p.pos.x + TILE_SIZE, p.pos.y + TILE_SIZE / 2, BLACK);
+        DrawLine(p.pos.x + TILE_SIZE / 2, p.pos.y, p.pos.x + TILE_SIZE / 2, p.pos.y + TILE_SIZE, BLACK);
+    }
+    for (const Entry& e : world.entries) {
+        Color main = BLUE;
+        if (!ColorIsEqual(e.primaryColor, BLANK)) main = e.primaryColor;
+        DrawRectangleV(e.pos, {TILE_SIZE, TILE_SIZE}, main);
+        Vector2 center = {e.pos.x + TILE_SIZE / 2.0f, e.pos.y + TILE_SIZE / 2.0f};
+        if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) drawName(e.pos.x, e.pos.y, "Entry ");
     }
 
     for (RideType type : ALL_RIDE_TYPES) {
@@ -254,15 +263,19 @@ void drawGame(const World& world, const std::string& parkName) {
 
     for (const Shop& s : world.shops) drawShop(s);
 
-    for (const Vector2& a : world.atm) {
-        DrawRectangleV(a, {TILE_SIZE, TILE_SIZE}, YELLOW);
-        DrawRectangle(a.x, a.y, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
-        DrawRectangle(a.x + TILE_SIZE / 4 * 3, a.y, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
-        DrawRectangle(a.x, a.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
-        DrawRectangle(a.x + TILE_SIZE / 4 * 3, a.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, BLACK);
-        Vector2 center = {a.x + TILE_SIZE / 2.0f, a.y + TILE_SIZE / 2.0f};
+    for (const ATM& a : world.atm) {
+        Color main = YELLOW;
+        Color secondary = BLACK;
+        if (!ColorIsEqual(a.primaryColor, BLANK)) main = a.primaryColor;
+        if (!ColorIsEqual(a.secondaryColor, BLANK)) secondary = a.secondaryColor;
+        DrawRectangleV(a.pos, {TILE_SIZE, TILE_SIZE}, main);
+        DrawRectangle(a.pos.x, a.pos.y, TILE_SIZE / 4, TILE_SIZE / 4, secondary);
+        DrawRectangle(a.pos.x + TILE_SIZE / 4 * 3, a.pos.y, TILE_SIZE / 4, TILE_SIZE / 4, secondary);
+        DrawRectangle(a.pos.x, a.pos.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, secondary);
+        DrawRectangle(a.pos.x + TILE_SIZE / 4 * 3, a.pos.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, secondary);
+        Vector2 center = {a.pos.x + TILE_SIZE / 2.0f, a.pos.y + TILE_SIZE / 2.0f};
         if (CheckCollisionPointCircle(GetMousePosition(), center, 10.0f)) {
-            drawName(a.x, a.y, "ATM");
+            drawName(a.pos.x, a.pos.y, "ATM");
         }
     }
 

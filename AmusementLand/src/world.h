@@ -6,12 +6,12 @@
 #include "types.h"
 
 struct World {
-    std::vector<Vector2> paths;
-    std::vector<Vector2> entries;
+    std::vector<Path> paths;
+    std::vector<Entry> entries;
     std::vector<Shop> shops;
     std::vector<Ride> rides;
     std::vector<Guest> guests;
-    std::vector<Vector2> atm;
+    std::vector<ATM> atm;
 
     int coins = 500;
     int parkstars = 0;

@@ -23,9 +23,26 @@ bool contains(const std::vector<Vector2>& tiles, Vector2 tile) {
     return positions;
 }
 
+    std::vector<Vector2> pathPositions(const World& world) {
+    std::vector<Vector2> positions;
+    for (const Path& p : world.paths) positions.push_back(p.pos);
+    return positions;
+}
+    std::vector<Vector2> entryPositions(const World& world) {
+    std::vector<Vector2> positions;
+    for (const Entry& e : world.entries) positions.push_back(e.pos);
+    return positions;
+}
+
+    std::vector<Vector2> atmPositions(const World& world) {
+    std::vector<Vector2> positions;
+    for (const Entry& e : world.entries) positions.push_back(e.pos);
+    return positions;
+}
+
 bool isOccupied(const World& world, Vector2 tile) {
-    return contains(world.paths, tile) || contains(world.entries, tile) || contains(shopPositions(world), tile)
-        || contains(world.atm, tile);
+    return contains(pathPositions(world), tile) || contains(entryPositions(world), tile) || contains(shopPositions(world), tile)
+        || contains(atmPositions(world), tile);
 }
 
 bool isSwing(RideType type) {
@@ -84,7 +101,10 @@ void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refun
 
 bool rideFits(const World& world, RideType type, Vector2 pos) {
     const std::vector<Vector2> shops = shopPositions(world);
-    for (const auto* tiles : {&world.paths, &world.entries, &shops, &world.atm}) {
+    const std::vector<Vector2> paths = pathPositions(world);
+    const std::vector<Vector2> entries = entryPositions(world);
+    const std::vector<Vector2> atms = atmPositions(world);
+    for (const auto* tiles : {&paths, &entries, &shops, &atms}) {
         for (const Vector2& t : *tiles) {
             if (rideHitsRect(type, pos, {t.x, t.y, TILE_SIZE, TILE_SIZE})) return false;
         }
@@ -201,6 +221,30 @@ void handleColorInput(World& world) {
         else world.alarm = "Shops have no seat Color!";
     }
 
+    for (Path& p : world.paths) {
+        const Vector2 center = {p.pos.x + TILE_SIZE / 2.0f, p.pos.y + TILE_SIZE / 2.0f};
+        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+
+        if (index == 1) changePathColor(p);
+        else world.alarm = "Paths only have the Main color!";
+    }
+
+    for (Entry& e : world.entries) {
+        const Vector2 center = {e.pos.x + TILE_SIZE / 2.0f, e.pos.y + TILE_SIZE / 2.0f};
+        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+
+        if (index == 1) changeEntryColor(e);
+        else world.alarm = "Paths only have the Main color!";
+    }
+
+    for (ATM& a : world.atm) {
+        const Vector2 center = {a.pos.x + TILE_SIZE / 2.0f, a.pos.y + TILE_SIZE / 2.0f};
+        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+
+        if (index == 1) changeMainATMColor(a);
+        else if (index == 2) changeSecondATMColor(a);
+        else world.alarm = "ATMs have no seat Color!";
+    }
 
 }
 
@@ -214,15 +258,24 @@ void updateBuilding(World& world, BuildState& build) {
     case BuildMode::Path: {
         world.note = "Left click to place path fields (-10$), right click to sell (+5$), shift to place 4";
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            std::vector<Vector2> positions = pathPositions(world);
+            const auto before = positions.size();
             std::vector<Vector2> tiles = {tile};
             if (IsKeyDown(KEY_LEFT_SHIFT)) {
                 tiles.push_back({tile.x - TILE_SIZE, tile.y});
                 tiles.push_back({tile.x - TILE_SIZE, tile.y - TILE_SIZE});
                 tiles.push_back({tile.x, tile.y - TILE_SIZE});
             }
-            placeTiles(world, world.paths, tiles, PATH_PRICE * static_cast<int>(tiles.size()));
+            placeTiles(world, positions, {tile}, PATH_PRICE);
+            if (positions.size() > before) world.paths.push_back({tile});
         }
-        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.paths, tile, PATH_RESELL);
+        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+            const auto end = std::remove_if(world.paths.begin(), world.paths.end(), [&](const Path& p) {
+                return p.pos.x == tile.x && p.pos.y == tile.y;
+            });
+            world.coins += static_cast<int>(world.paths.end() - end) * PATH_RESELL;
+            world.paths.erase(end, world.paths.end());
+        }
         break;
     }
     case BuildMode::Shop:
@@ -244,14 +297,36 @@ void updateBuilding(World& world, BuildState& build) {
 
     case BuildMode::Entry:
         world.note = "Left click to place entry fields, right click to sell";
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.entries, {tile}, ENTRY_PRICE);
-        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.entries, tile, ENTRY_RESELL);
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                std::vector<Vector2> positions = entryPositions(world);
+                const auto before = positions.size();
+                placeTiles(world, positions, {tile}, ENTRY_PRICE);
+                if (positions.size() > before) world.entries.push_back({tile});
+            }
+            if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+                const auto end = std::remove_if(world.entries.begin(), world.entries.end(), [&](const Entry& e) {
+                    return e.pos.x == tile.x && e.pos.y == tile.y;
+                });
+                world.coins += static_cast<int>(world.entries.end() - end) * ENTRY_RESELL;
+                world.entries.erase(end, world.entries.end());
+            }
         break;
 
         case BuildMode::ATM:
     world.note = "Left click to place ATM fields (-100$), right click to sell (+75$$)";
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) placeTiles(world, world.atm, {tile}, SHOP_PRICE);
-    if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) sellTile(world, world.atm, tile, SHOP_RESELL);
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                std::vector<Vector2> positions = shopPositions(world);
+                const auto before = positions.size();
+                placeTiles(world, positions, {tile}, ATM_PRICE);
+                if (positions.size() > before) world.atm.push_back({tile});
+            }
+            if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+                const auto end = std::remove_if(world.atm.begin(), world.atm.end(), [&](const ATM& a) {
+                    return a.pos.x == tile.x && a.pos.y == tile.y;
+                });
+                world.coins += static_cast<int>(world.atm.end() - end) * ATM_RESELL;
+                world.atm.erase(end, world.atm.end());
+            }
     break;
 
     case BuildMode::Ride: {

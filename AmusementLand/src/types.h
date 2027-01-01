@@ -55,3 +55,23 @@ struct Shop {
     int primaryColorIndex = 0;
     int secondaryColorIndex = 0;
 };
+
+struct Path {
+    Vector2 pos;
+    Color primaryColor;
+    int primaryColorIndex = 0;
+};
+
+struct Entry {
+    Vector2 pos;
+    Color primaryColor;
+    int primaryColorIndex = 0;
+};
+
+struct ATM {
+    Vector2 pos;
+    Color primaryColor;
+    Color secondaryColor;
+    int primaryColorIndex = 0;
+    int secondaryColorIndex = 0;
+};
