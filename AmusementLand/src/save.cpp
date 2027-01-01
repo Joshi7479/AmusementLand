@@ -1,6 +1,7 @@
 #include "save.h"
 #include "render.h"
 #include "color.h"
+#include "menu.h"
 
 #include <cstddef>
 #include <fstream>
@@ -225,7 +226,10 @@ void saveGame(const World& world, const std::string& name) {
 
 void loadGame(World& world, const std::string& name) {
     std::ifstream in(name + ".amusave");
-    if (!in) return;
+    if (!in) {
+        newPark = true;
+        return;
+    }
 
     in >> world.coins >> world.parkstars;
     readPaths(in, world.paths);

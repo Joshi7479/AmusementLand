@@ -232,8 +232,10 @@ void drawName (const int x, const int y, const char* name) {
 
 void drawGame(const World& world, const std::string& parkName) {
     BeginDrawing();
-    ClearBackground(DARKGREEN);
-
+    Color background;
+    if (world.biome == 1) background = DARKGREEN;
+    else if (world.biome==2) background = BEIGE;
+    ClearBackground(background);
     for (const Path& p : world.paths) {
         Color main = DARKGRAY;
         if (!ColorIsEqual(p.primaryColor, BLANK)) main = p.primaryColor;

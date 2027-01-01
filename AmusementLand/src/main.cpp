@@ -48,13 +48,38 @@ int main() {
         World world;
         BuildState build;
         loadGame(world, *name);
-
         bool backToMenu = false;
+        static int oldSpeed = 1;
         while (!backToMenu && !WindowShouldClose()) {
             const float dt = GetFrameTime();
             const float simDt = dt * world.gamespeed;
 
-            backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None;
+            backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None && IsKeyPressed(KEY_LEFT_SHIFT);
+
+            pauseMenu = IsKeyPressed(KEY_ESCAPE);
+
+            if (newPark) {
+                runNewParkMenu();
+            } else {
+                world.biome = biome;
+            }
+
+            if (pauseMenu) {
+                oldSpeed = world.gamespeed;
+                world.gamespeed = 0;
+                runPauseMenu();
+            }
+
+            if (resume) {
+                world.gamespeed = oldSpeed;
+                resume = false;
+            }
+
+            if (back) {
+                back = false;
+                world.gamespeed = oldSpeed;
+                backToMenu = true;
+            }
 
             updateBuilding(world, build);
 

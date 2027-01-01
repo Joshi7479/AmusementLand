@@ -9,8 +9,13 @@
 #include <iostream>
 
 #include "raygui.h"
-
+#include "world.h"
 #include "save.h"
+
+bool pauseMenu = false;
+bool resume = false;
+bool back = false;
+bool allowEscape = false;
 
 std::optional<std::string> runMenu() {
     char textBuffer[64] = "name";
@@ -78,4 +83,60 @@ std::optional<std::string> runMenu() {
     }
 
     return std::nullopt;
+}
+
+void runNewParkMenu() {
+    const char* title = "Choose the biome for your park! (1: Grassland, 2: Desert)";
+    const int fontSize = 30;
+
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        ClearBackground(DARKGREEN);
+        const int width = MeasureText(title, fontSize);
+        const int x = (GetScreenWidth() - width) / 2;
+        DrawRectangle(x - 10, 15, width + 20, fontSize + 10, BLUE);
+        DrawText(title, x, 20, fontSize, GREEN);
+        EndDrawing();
+
+        if (IsKeyReleased(KEY_ONE)) { biome = 1; break; }
+        if (IsKeyReleased(KEY_TWO)) { biome = 2; break; }
+    }
+
+    newPark = false;
+}
+
+void runPauseMenu() {
+    allowEscape = false;
+    World world;
+    const int fontSize = 30;
+    static int i = 1;
+    const char* title = "PAUSED!\nESC --> Back to main menu";
+    const char* exitHint = "ENTER to continue";
+    int exitHintWidth = MeasureText(exitHint, fontSize);
+    int exitHintX = (GetScreenWidth() - exitHintWidth) / 2;
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        ClearBackground(DARKGREEN);
+        const int width = MeasureText(title, fontSize);
+        const int x = (GetScreenWidth() - width) / 2;
+        DrawRectangle(x - 10, 15, width + 20, fontSize, BLUE);
+        DrawText(title, x, 20, fontSize, GREEN);
+        if (i<30) DrawText(exitHint, exitHintX, 140, fontSize, LIME), i++;
+        else if (i<60) DrawText(exitHint, exitHintX, 142, fontSize, GREEN), i++;
+        else i = 0;
+        if (IsKeyReleased(KEY_ENTER)) {
+            pauseMenu = false;
+            resume = true;
+            break;
+        }
+        if (IsKeyUp(KEY_ESCAPE)) allowEscape = true;
+        if (IsKeyDown(KEY_ESCAPE) && allowEscape) {
+            back = true;
+            break;
+        }
+        EndDrawing();
+
+    }
+
+    newPark = false;
 }

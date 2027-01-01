@@ -30,4 +30,5 @@ struct World {
     void updateAlarm(float dt);
     int guestLimit() const;
     int randomInt(int min, int max);
+    int biome;
 };
