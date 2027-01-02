@@ -31,7 +31,12 @@ Controls:
 -CTRL + S to save the game (Also saves automaticaly when you close the game)
 -Use the arrow keys up and down to speed up the game or slow it down.
 -In these edit modes use left click to place and right click to sell
--ESC to exit
+-ESC to go in the pause menu
+-M to start / stop moving with WASD
+-A to place ATMs
+-D to change direction of rides
+-SPACE to stop time
+-SHIFT + ESC to close the game
 
 How to play?
 - Use the controls above to build your own amusement park:
