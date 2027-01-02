@@ -12,6 +12,7 @@
 #include <string>
 
 #include "raygui.h"
+#include "render.h"
 #include "world.h"
 #include "save.h"
 
@@ -21,6 +22,7 @@ bool back = false;
 bool allowEscape = false;
 bool sandbox = false;
 bool close = false;
+Texture2D menuBackground{};
 
 namespace fs = std::filesystem;
 
@@ -35,6 +37,10 @@ std::optional<std::string> runMenu() {
         const Rectangle box = {(GetScreenWidth() - 240) / 2.0f, 180, 240, 40};
         BeginDrawing();
         ClearBackground(SKYBLUE);
+        DrawTexturePro(menuBackground,
+               {0, 0, (float)menuBackground.width, (float)menuBackground.height},
+               {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()},
+               {0, 0}, 0.0f, WHITE);
         if (GuiTextBox(box, textBuffer, 64, editMode)) {
             editMode = !editMode;
         }
@@ -115,7 +121,7 @@ void runNewParkMenu() {
         DrawText(title, x, 20, fontSize, GREEN);
         const char* sandboxText = TextFormat(sandboxHint, sandbox ? "Enabled" : "Disabled");
         const int sandboxX = (GetScreenWidth() - MeasureText(sandboxText, fontSize)) / 2;
-        DrawText(sandboxText, sandboxX, 50, fontSize, BLACK);
+        DrawText(sandboxText, sandboxX, 70, fontSize, BLACK);
         EndDrawing();
 
         if (IsKeyReleased(KEY_ONE)) biome = 1;
@@ -139,7 +145,7 @@ void runPauseMenu() {
     static int i = 0;
     const char* title = "PAUSED!\nESC --> Back to main menu";
     const char* exitHint = "ENTER --> continue";
-    const char* closeHint = "STRG + ESC --> close the game";
+    const char* closeHint = "SHIFT + ESC --> close the game";
 
     while (!WindowShouldClose()) {
         const int x = (GetScreenWidth() - MeasureText(title, fontSize)) / 2;
@@ -147,7 +153,7 @@ void runPauseMenu() {
 
         BeginDrawing();
         ClearBackground(DARKGREEN);
-        DrawRectangle(x - 10, 15, MeasureText(title, fontSize) + 20, fontSize, BLUE);
+        DrawRectangle(x - 10, 15, MeasureText(title, fontSize) + 20, fontSize * 2 + 10, BLUE);
         DrawText(title, x, 20, fontSize, GREEN);
         DrawText(closeHint, x, 90, fontSize, GREEN);
         if (i < 30) DrawText(exitHint, exitHintX, 140, fontSize, LIME);

@@ -26,7 +26,7 @@ namespace {
                 << static_cast<unsigned int>(ColorToInt(r.secondColor)) << " "
                 << static_cast<unsigned int>(ColorToInt(r.seatColor)) << " "
                 << r.mainColorIndex << " " << r.secondColorIndex << " " << r.seatColorIndex << " "
-                << r.reversed << "\n"
+                << r.reversed << "\n";
         }
     }
 
@@ -115,7 +115,6 @@ namespace {
             }
             bool reversed = false;
             if (data >> reversed) r.reversed = reversed;
-
             rides.push_back(r);
         }
     }
@@ -213,6 +212,8 @@ namespace {
 void rememberPark(const std::string& name) {
     std::ofstream out(LAST_PARK_FILE);
     out << name;
+    std::ofstream fpsOut("fps.amusetting");
+    fpsOut << maxFPS;
 }
 
 void saveGame(const World& world, const std::string& name) {
@@ -227,6 +228,7 @@ void saveGame(const World& world, const std::string& name) {
     writeATMs(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time << " " << world.sandbox << "\n";
+    std::cout << "Game saved successfully!" << std::endl;
 }
 
 void loadGame(World& world, const std::string& name) {

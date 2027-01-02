@@ -9,6 +9,8 @@ struct BuildState {
 };
 
 extern bool changingColor;
+extern bool oldFps;
+extern bool moving;
 
 void handleColorInput(World& world);
 

@@ -9,8 +9,12 @@
 #include <string>
 #include <vector>
 
+#include "camera.h"
+
 bool changingColor;
 bool changingReversed = false;
+bool oldFps = false;
+bool moving = false;
 
 namespace {
 
@@ -150,19 +154,23 @@ void handleKeys(World& world, BuildState& build) {
     const bool ctrlDown = IsKeyDown(KEY_LEFT_CONTROL);
     static int lastSpeed = 1;
 
+    if (IsKeyReleased(KEY_M)) moving = !moving;
     if (IsKeyReleased(KEY_P)) toggle(build, BuildMode::Path);
     if (IsKeyReleased(KEY_R)) toggle(build, BuildMode::Ride);
     if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
-    if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
-    if (IsKeyReleased(KEY_A)) toggle(build, BuildMode::ATM);
+    if (IsKeyReleased(KEY_S) && !ctrlDown && !moving) toggle(build, BuildMode::Shop);
+    if (IsKeyReleased(KEY_A) && !moving) toggle(build, BuildMode::ATM);
+    if (IsKeyReleased(KEY_F3)) showFPS = !showFPS;
+    if (IsKeyReleased(KEY_F4)) maxFPS = !maxFPS;
 
-    if (IsKeyReleased(KEY_D)) {
+
+    if (IsKeyReleased(KEY_D) && !moving) {
         changingReversed = !changingReversed;
     }
 
     if (changingReversed && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
         for (Ride& r : world.rides) {
-            if (CheckCollisionPointCircle(GetMousePosition(), r.pos, specOf(r.type).outerRadius)) {
+            if (CheckCollisionPointCircle(getMouseWorldPos(), r.pos, specOf(r.type).outerRadius)) {
                 r.reversed = !r.reversed;
             }
         }
@@ -170,7 +178,7 @@ void handleKeys(World& world, BuildState& build) {
 
     if (IsKeyReleased(KEY_ENTER) && showingSummary) showingSummary = false;
 
-    if (IsKeyReleased(KEY_UP) && world.gamespeed < 3) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 3)world.gamespeed = 1;
+    if (IsKeyReleased(KEY_UP) && world.gamespeed < 6) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 6)world.gamespeed = 1;
     if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
         lastSpeed = world.gamespeed;
         world.gamespeed = 0;
@@ -220,7 +228,7 @@ void handleColorInput(World& world) {
 
     for (Ride& r : world.rides) {
         const Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
-        if (!CheckCollisionPointCircle(GetMousePosition(), center, specOf(r.type).seatRadius)) continue;
+        if (!CheckCollisionPointCircle(getMouseWorldPos(), center, specOf(r.type).seatRadius)) continue;
 
         if (index == 1) changeMainColor(r);
         else if (index == 2) changeSecondColor(r);
@@ -229,7 +237,7 @@ void handleColorInput(World& world) {
 
     for (Shop& s : world.shops) {
         const Vector2 center = {s.pos.x + TILE_SIZE / 2.0f, s.pos.y + TILE_SIZE / 2.0f};
-        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+        if (!CheckCollisionPointCircle(getMouseWorldPos(), center, 10)) continue;
 
         if (index == 1) changeMainShopColor(s);
         else if (index == 2) changeSecondShopColor(s);
@@ -238,7 +246,7 @@ void handleColorInput(World& world) {
 
     for (Path& p : world.paths) {
         const Vector2 center = {p.pos.x + TILE_SIZE / 2.0f, p.pos.y + TILE_SIZE / 2.0f};
-        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+        if (!CheckCollisionPointCircle(getMouseWorldPos(), center, 10)) continue;
 
         if (index == 1) changePathColor(p);
         else world.alarm = "Paths only have the Main color!";
@@ -246,7 +254,7 @@ void handleColorInput(World& world) {
 
     for (Entry& e : world.entries) {
         const Vector2 center = {e.pos.x + TILE_SIZE / 2.0f, e.pos.y + TILE_SIZE / 2.0f};
-        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+        if (!CheckCollisionPointCircle(getMouseWorldPos(), center, 10)) continue;
 
         if (index == 1) changeEntryColor(e);
         else world.alarm = "Paths only have the Main color!";
@@ -254,7 +262,7 @@ void handleColorInput(World& world) {
 
     for (ATM& a : world.atm) {
         const Vector2 center = {a.pos.x + TILE_SIZE / 2.0f, a.pos.y + TILE_SIZE / 2.0f};
-        if (!CheckCollisionPointCircle(GetMousePosition(), center, 10)) continue;
+        if (!CheckCollisionPointCircle(getMouseWorldPos(), center, 10)) continue;
 
         if (index == 1) changeMainATMColor(a);
         else if (index == 2) changeSecondATMColor(a);
@@ -266,7 +274,7 @@ void handleColorInput(World& world) {
 void updateBuilding(World& world, BuildState& build) {
     handleKeys(world, build);
 
-    const Vector2 mouse = GetMousePosition();
+    const Vector2 mouse = getMouseWorldPos();
     const Vector2 tile = snapToTile(mouse);
 
     switch (build.mode) {

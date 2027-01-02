@@ -3,6 +3,7 @@
 #include <cmath>
 #include <algorithm>
 
+#include "camera.h"
 #include "render.h"
 
 namespace {
@@ -41,7 +42,7 @@ void tryRepair(World& world, Ride& r) {
     bool type_is_swing = false;
     if (r.type == RideType::Swing || r.type == RideType::SwingXL) type_is_swing = true;
     if (!IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE) && !type_is_swing) return;
-    if (!CheckCollisionPointCircle(GetMousePosition(), r.pos, spec.outerRadius) && !type_is_swing) return;
+    if (!CheckCollisionPointCircle(getMouseWorldPos(), r.pos, spec.outerRadius) && !type_is_swing) return;
     if (world.sandbox) {
         r.breakdown = false;
         r.breakdownTimer = 0.0f;

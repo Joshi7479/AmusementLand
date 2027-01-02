@@ -41,27 +41,30 @@ struct RideSpec {
 };
 
 inline constexpr RideSpec RIDE_SPECS[RIDE_TYPE_COUNT] = {
-    {"Small merry-go-round",
-     "A small merry-go-round has a breakdown! Repair it with a middle click (-5$)!",
+    {"Merry-go-round",
+     "A merry-go-round has a breakdown! Repair it with a middle click (-5$)!",
      160, 120, 4, 5, 5, 30.0f, 40.0f, 10.0f, 10.0f, false, ORANGE},
-    {"Large merry-go-round",
-     "A large merry-go-round has a breakdown! Repair it with a middle click (-10$)!",
-     300, 240, 8, 10, 10, 50.0f, 60.0f, 11.0f, 10.0f, false, GREEN},
+    {"Merry-go-round XL",
+     "A merry-go-round XL has a breakdown! Repair it with a middle click (-10$)!",
+     300, 240, 8, 10, 10, 50.0f, 60.0f, 11.0f, 15.0f, false, GREEN},
     {"Special merry-go-round",
      "A special merry-go-round has a breakdown! Repair it with a middle click (-15$)!",
      360, 300, 8, 14, 15, 50.0f, 60.0f, 12.0f, 10.0f, true, BLUE},
     {"Special merry-go-round XL",
      "A special merry-go-round XL has a breakdown! Repair it with a middle click (-20$)!",
-     450, 380, 16, 18, 20, 70.0f, 80.0f, 11.0f, 10.0f, true, GREEN},
+     450, 380, 16, 18, 20, 70.0f, 80.0f, 11.0f, 15.0f, true, GREEN},
     {"Fast merry-go-round",
      "A fast merry-go-round has a breakdown! Repair it with a middle click (-20$)!",
-     450, 380, 8, 20, 25, 30.0f, 40.0f, 14.0f, 10.0f, false, BLACK, true},
+     330, 280, 8, 12, 25, 30.0f, 40.0f, 14.0f, 10.0f, false, BLACK, true},
+ {"Fast merry-go-round XL",
+     "A fast merry-go-round XL has a breakdown! Repair it with a middle click (-20$)!",
+     400, 350, 16, 16, 25, 70.0f, 80.0f, 14.0f, 15.0f, false, BLACK, true},
     {"Swing",
     "",
     140, 100, 4, 6, 5, 30.0f, 40.0f, 9.0f, 10.0f, false, LIME},
     {"SwingXL",
     "",
-    240, 190, 8, 10, 5, 60.0f, 80.0f, 14.0f, 10.0f, false, LIME},
+    240, 190, 8, 10, 5, 60.0f, 80.0f, 14.0f, 15.0f, false, LIME},
 };
 
 inline const RideSpec& specOf(RideType type) {

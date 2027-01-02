@@ -8,3 +8,6 @@ extern int totalTicks;
 extern int dayCycle;
 extern bool showingSummary;
 extern int guestCount;
+extern bool showFPS;
+extern bool maxFPS;
+void clearGuestsOnNewDay(World& world);

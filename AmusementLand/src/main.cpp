@@ -4,8 +4,10 @@
 #include "raylib.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include <fstream>
 
 #include "build.h"
+#include "camera.h"
 #include "guests.h"
 #include "menu.h"
 #include "render.h"
@@ -42,12 +44,17 @@ int main() {
     SetExitKey(KEY_NULL); 
     moveToMouseMonitor();
     ToggleBorderlessWindowed();
-    SetTargetFPS(60);
+    std::ifstream fpsIn("fps.amusetting");
+    menuBackground = LoadTexture(TextFormat("%sbackground.png", GetApplicationDirectory()));
+    if (fpsIn) fpsIn >> maxFPS;
+    oldFps = maxFPS;
+    SetTargetFPS(maxFPS ? 120 : 60);
 
     while (const std::optional<std::string> name = runMenu()) {
         World world;
         BuildState build;
         loadGame(world, *name);
+        resetCamera();
         bool backToMenu = false;
         static int oldSpeed = 1;
         while (!backToMenu && !WindowShouldClose() && !close) {
@@ -56,7 +63,9 @@ int main() {
 
             backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None && IsKeyPressed(KEY_LEFT_SHIFT);
 
-            pauseMenu = IsKeyPressed(KEY_ESCAPE);
+            const bool esc = IsKeyPressed(KEY_ESCAPE);
+            if (esc && IsKeyDown(KEY_LEFT_SHIFT)) close = true;
+            pauseMenu = esc && !close;
 
             if (newPark) {
                 runNewParkMenu();
@@ -82,7 +91,6 @@ int main() {
                 backToMenu = true;
             }
 
-            updateBuilding(world, build);
 
             if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_S)) {
                 saveGame(world, *name);
@@ -93,19 +101,18 @@ int main() {
 
             spawnGuests(world, simDt);
             world.updateAlarm(dt);
-            updateRides(world, simDt, build.mode == BuildMode::None);
-            updateGuests(world, simDt);
-            handleColorInput(world);
+            updateCamera(dt);
             drawGame(world, *name);
-
-            if (IsKeyPressed(KEY_ESCAPE)) {
-                if (IsKeyDown(KEY_LEFT_SHIFT)) close = true;
-                else back = true;
-            }
+            clearGuestsOnNewDay(world);
+            updateGuests(world, simDt);
+            updateBuilding(world, build);
+            updateRides(world, simDt, build.mode == BuildMode::None);
+            handleColorInput(world);
         }
 
         saveGame(world, *name);
         if (!backToMenu || close) break;
     }
+    UnloadTexture(menuBackground);
     CloseWindow();
 }
