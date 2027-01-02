@@ -47,6 +47,7 @@ int main() {
     std::ifstream fpsIn("fps.amusetting");
     menuBackground = LoadTexture(TextFormat("%sbackground.png", GetApplicationDirectory()));
     if (fpsIn) fpsIn >> maxFPS;
+    else isFirstRun = true;
     oldFps = maxFPS;
     SetTargetFPS(maxFPS ? 120 : 60);
 

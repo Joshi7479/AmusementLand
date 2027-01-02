@@ -10,4 +10,5 @@ extern bool showingSummary;
 extern int guestCount;
 extern bool showFPS;
 extern bool maxFPS;
+extern bool isFirstRun;
 void clearGuestsOnNewDay(World& world);

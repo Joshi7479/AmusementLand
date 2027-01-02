@@ -22,6 +22,7 @@ bool back = false;
 bool allowEscape = false;
 bool sandbox = false;
 bool close = false;
+bool isFirstRun = false;
 Texture2D menuBackground{};
 
 namespace fs = std::filesystem;
@@ -30,7 +31,7 @@ std::optional<std::string> runMenu() {
     char textBuffer[64] = "name";
     bool editMode = true;
     std::string name;
-    int i = 0;
+    float i = 0;
     int j = 0;
 
     while (!WindowShouldClose()) {
@@ -70,7 +71,16 @@ std::optional<std::string> runMenu() {
         DrawCircle(GetScreenWidth() / 2 + 60, GetScreenHeight() / 2, 20, ORANGE);
         DrawCircle(GetScreenWidth() / 2, GetScreenHeight() / 2 - 60, 20, ORANGE);
         DrawCircle(GetScreenWidth() / 2 - 60, GetScreenHeight() / 2, 20, ORANGE);
-        i++;
+        if (isFirstRun) {
+            const char* tutorial_mainMenu = "Welcome!\nLet us start! Name your first park, than hit enter to create it!";
+            const int middleForTutorial = (GetScreenWidth() - MeasureText(tutorial_mainMenu, 20)) / 2;
+            DrawText(tutorial_mainMenu, middleForTutorial, 220, 20, BLACK);
+        }
+        if (maxFPS) {
+            i += 0.5;
+        } else {
+            i++;
+        }
         EndDrawing();
         if (IsKeyReleased(KEY_F1)) openFileManager(), ToggleBorderlessWindowed();
         if (IsKeyReleased(KEY_F11)) ToggleBorderlessWindowed();
@@ -122,18 +132,28 @@ void runNewParkMenu() {
         const char* sandboxText = TextFormat(sandboxHint, sandbox ? "Enabled" : "Disabled");
         const int sandboxX = (GetScreenWidth() - MeasureText(sandboxText, fontSize)) / 2;
         DrawText(sandboxText, sandboxX, 70, fontSize, BLACK);
+        if (isFirstRun) {
+            const char* tutorial_mainMenu = "Here you can customise you new park.\nFor your first park, activate Sandbox mode and hit Enter.";
+            const int middleForTutorial = (GetScreenWidth() - MeasureText(tutorial_mainMenu, 20)) / 2;
+            DrawText(tutorial_mainMenu, middleForTutorial, 220, 20, BLACK);
+        }
         EndDrawing();
 
-        if (IsKeyReleased(KEY_ONE)) biome = 1;
-        if (IsKeyReleased(KEY_TWO)) biome = 2;
+        if (IsKeyReleased(KEY_ONE) && !isFirstRun) biome = 1;
+        if (IsKeyReleased(KEY_TWO) && !isFirstRun) biome = 2;
         if (IsKeyReleased(KEY_S)) sandbox = !sandbox;
-        if (IsKeyReleased(KEY_ESCAPE)) {
+        if (IsKeyReleased(KEY_ESCAPE) && !isFirstRun) {
             back = true;
             break;
         }
         if (IsKeyPressed(KEY_ENTER)) {
-            stopped = false;
-            break;
+            if (!isFirstRun) {
+                stopped = false;
+                break;
+            } else if (isFirstRun && sandbox) {
+                stopped = false;
+                break;
+            }
         }
     }
     if (!stopped) newPark = false;

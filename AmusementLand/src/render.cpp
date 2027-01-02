@@ -13,7 +13,7 @@ int totalTicks = 0;
 int dayCycle = 0;
 int guestCount = 0;
 bool showingSummary = false;
-void drawName(const int x, const int y, const char* name, bool reversed, bool isRide);
+void drawName(int x, int y, const char* name, bool reversed, bool isRide);
 bool showFPS = false;
 bool maxFPS = false;
 
@@ -21,7 +21,7 @@ namespace {
 
     void drawSwing(const Ride& r, const RideSpec& spec) {
         const float half = spec.outerRadius;
-        const float distance = 2.0f * half / spec.capacity;
+        const float distance = 2.0f * half / (float) spec.capacity;
         const Vector2 left = {r.pos.x - half, r.pos.y};
         const Vector2 right = {r.pos.x + half, r.pos.y};
         const Rectangle basePlate = {r.pos.x - half, r.pos.y - half, 2.0f * half, 2.0f * half};
@@ -34,7 +34,7 @@ namespace {
             const float b = distance * 0.6f * size;
             const float h = b * 0.45f;
 
-            DrawEllipse(seat.x + 5, seat.y + 7, b / 2, h / 2, Fade(BLACK, 0.25f));
+            DrawEllipse(float (seat.x + 5), float (seat.y + 7), b / 2, h / 2, Fade(BLACK, 0.25f));
             DrawLineEx({x - b * 0.35f, r.pos.y}, {seat.x - b * 0.35f, seat.y}, 2.0f, BLACK);
             DrawLineEx({x + b * 0.35f, r.pos.y}, {seat.x + b * 0.35f, seat.y}, 2.0f, BLACK);
             const Color seatColor = ColorIsEqual(r.seatColor, BLANK) ? spec.seatColor : r.seatColor;
@@ -77,7 +77,8 @@ void drawRide(const Ride& r) {
         Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
         if (CheckCollisionPointCircle(getMouseWorldPos(), center, spec.seatRadius)) {
             int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
-            drawName(textX, r.pos.y - spec.outerRadius, spec.name, r.reversed, true);
+            if (r.type != RideType::Swing && r.type != RideType::SwingXL) drawName(textX, r.pos.y - spec.outerRadius, spec.name, r.reversed, true);
+            else drawName(textX, r.pos.y - spec.outerRadius, spec.name, r.reversed, false);
         }
     }
 
@@ -127,6 +128,123 @@ void drawSummary(const int profit, const int guests, const int days) {
 }
 
 void drawHud(const World& world, const std::string& parkName) {
+    static int tutorial = 0;
+    static bool rideHasBreakdown = false;
+    if (isFirstRun) {
+        DrawRectangle(GetScreenWidth() / 2 - 500, 20, 1000, 30, BLUE);
+        for (const Ride& r : world.rides) {
+            if (r.breakdown) rideHasBreakdown = true;
+            else rideHasBreakdown = false;
+        }
+        if (!rideHasBreakdown) {
+            if (tutorial == 0) {
+                char tuttext[64] = "Start with an Entry. Push E to place one";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (!world.entries.empty()) tutorial = 1;
+            } else if (tutorial == 1) {
+                char tuttext[65] = "Now place some paths (at least 5). Push P to start placing them.";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (world.paths.size() >= 5) tutorial = 2;
+            } else if (tutorial == 2) {
+                char tuttext[65] = "Now place a ride. Push R to start placing it.";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (!world.rides.empty()) tutorial = 3;
+            } else if (tutorial == 3) {
+                static int tuttime = 0;
+                char tuttext[65] = "You get some Money for each guest riding a attraction";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial = 4;
+                else tuttime++;
+            } else if (tutorial == 4) {
+                char tuttext[65] = "Now place a shop next to a path. Push S to start placing it.";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (!world.shops.empty()) tutorial = 5;
+            } else if (tutorial == 5) {
+                char tuttext[65] = "Guests can ran out of money. Place an ATM to fix this (A).";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (!world.atm.empty()) tutorial = 6;
+            } else if (tutorial == 6) {
+                static int tuttime = 0;
+                char tuttext[44] = "You can change the direction of a ride (D).";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial = 7;
+                else tuttime++;
+            } else if (tutorial == 7) {
+                static int tuttime = 0;
+                char tuttext[61] = "Also you can change colors of paths, rides, entries etc. (C)";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 8) {
+                static int tuttime = 0;
+                char tuttext[72] = "But now, move a little bit. Toggle moving mode with M and WASD to move.";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 9) {
+                char tuttext[15] = "Move Down (S)!";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (IsKeyReleased(KEY_S) && moving) tutorial++;
+            } else if (tutorial == 10) {
+                char tuttext[15] = "Move Up (W)!";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (IsKeyReleased(KEY_W) && moving) tutorial++;
+            } else if (tutorial == 11) {
+                char tuttext[16] = "Move Right (D)!";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (IsKeyReleased(KEY_D) && moving) tutorial++;
+            } else if (tutorial == 12) {
+                char tuttext[15] = "Move Left (A)!";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (IsKeyReleased(KEY_A) && moving) tutorial++;
+            } else if (tutorial == 13) {
+                static int tuttime = 0;
+                char tuttext[72] = "With F3 you can see your FPS.";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 14) {
+                static int tuttime = 0;
+                char tuttext[72] = "With F4 you can enable 120FPS. (Restart needed)";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 15) {
+                static int tuttime = 0;
+                char tuttext[72] = "Use Shift + S to save the game";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 16) {
+                static int tuttime = 0;
+                char tuttext[72] = "Use ESC to pause";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 17) {
+                static int tuttime = 0;
+                char tuttext[72] = "Use Shift + ESC to quit and save the game";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else if (tutorial == 17) {
+                static int tuttime = 0;
+                char tuttext[72] = "In the Top right corner you can see the stats";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++;
+                else tuttime++;
+            } else {
+                static int tuttime = 0;
+                char tuttext[72] = "And now, have fun!";
+                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                if (tuttime >= 60 * 5) tutorial++, isFirstRun = false;
+                else tuttime++;
+            }
+        } else {
+            char tuttext[66] = "It seems like a ride has a breakdown. Fix it with a middle click!";
+            DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+        }
+    }
     const int oldDays = totalTicks / (10*60*60) + 1;
 
     if (!showingSummary && !maxFPS) {
@@ -270,6 +388,8 @@ void drawName (const int x, const int y, const char* name, const bool reversed, 
         } else {
             DrawText("\nNot reversed", x, y - TILE_SIZE * 2, 10, WHITE);
         }
+    } else {
+        height = 10;
     }
 }
 
