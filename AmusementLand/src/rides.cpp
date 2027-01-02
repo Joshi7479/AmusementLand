@@ -82,7 +82,13 @@ void updateRunning(World& world, Ride& r, float simDt) {
 
     const RideSpec& spec = specOf(r.type);
 
-    r.angle += 1.5f * simDt;
+    const float speed = (spec.fast) ? 3.0f : 1.5f;
+
+    if (r.reversed) {
+        r.angle -= speed * simDt;
+    } else {
+        r.angle += speed * simDt;
+    }
     if (r.timer < spec.duration) return;
 
     for (Guest& g : world.guests) {

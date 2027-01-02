@@ -26,7 +26,7 @@ static void moveToMouseMonitor() {
         const Vector2 pos = GetMonitorPosition(i);
         const int width = GetMonitorWidth(i);
         const int height = GetMonitorHeight(i);
-        if (!CheckCollisionPointRec({mouseX, mouseY}, {pos.x, pos.y, (float)width, (float)height})) continue;
+        if (!CheckCollisionPointRec({mouseX, mouseY}, {pos.x, pos.y, float (width), (float)height})) continue;
 
         SetWindowPosition((int)pos.x + (width - GetScreenWidth()) / 2,
                           (int)pos.y + (height - GetScreenHeight()) / 2);
@@ -50,9 +50,9 @@ int main() {
         loadGame(world, *name);
         bool backToMenu = false;
         static int oldSpeed = 1;
-        while (!backToMenu && !WindowShouldClose()) {
+        while (!backToMenu && !WindowShouldClose() && !close) {
             const float dt = GetFrameTime();
-            const float simDt = dt * world.gamespeed;
+            const float simDt = dt * float(world.gamespeed);
 
             backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None && IsKeyPressed(KEY_LEFT_SHIFT);
 
@@ -89,17 +89,23 @@ int main() {
                 world.note = "Saved!";
             }
 
+            if (!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) ToggleBorderlessWindowed();
+
             spawnGuests(world, simDt);
             world.updateAlarm(dt);
             updateRides(world, simDt, build.mode == BuildMode::None);
             updateGuests(world, simDt);
             handleColorInput(world);
             drawGame(world, *name);
+
+            if (IsKeyPressed(KEY_ESCAPE)) {
+                if (IsKeyDown(KEY_LEFT_SHIFT)) close = true;
+                else back = true;
+            }
         }
 
         saveGame(world, *name);
-        if (!backToMenu) break;
+        if (!backToMenu || close) break;
     }
-
     CloseWindow();
 }

@@ -4,10 +4,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
+#include <ostream>
 #include <string>
 #include <vector>
 
 bool changingColor;
+bool changingReversed = false;
 
 namespace {
 
@@ -152,6 +155,18 @@ void handleKeys(World& world, BuildState& build) {
     if (IsKeyReleased(KEY_E)) toggle(build, BuildMode::Entry);
     if (IsKeyReleased(KEY_S) && !ctrlDown) toggle(build, BuildMode::Shop);
     if (IsKeyReleased(KEY_A)) toggle(build, BuildMode::ATM);
+
+    if (IsKeyReleased(KEY_D)) {
+        changingReversed = !changingReversed;
+    }
+
+    if (changingReversed && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        for (Ride& r : world.rides) {
+            if (CheckCollisionPointCircle(GetMousePosition(), r.pos, specOf(r.type).outerRadius)) {
+                r.reversed = !r.reversed;
+            }
+        }
+    }
 
     if (IsKeyReleased(KEY_ENTER) && showingSummary) showingSummary = false;
 
@@ -341,4 +356,5 @@ void updateBuilding(World& world, BuildState& build) {
         if (world.note != "Saved!") world.note.clear();
         break;
     }
+    if (changingReversed) world.note = "Change the direction of a ride";
 }

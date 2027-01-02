@@ -37,6 +37,7 @@ struct RideSpec {
     float maxWait;
     bool pulsing; 
     Color seatColor;
+    bool fast = false;
 };
 
 inline constexpr RideSpec RIDE_SPECS[RIDE_TYPE_COUNT] = {
@@ -52,6 +53,9 @@ inline constexpr RideSpec RIDE_SPECS[RIDE_TYPE_COUNT] = {
     {"Special merry-go-round XL",
      "A special merry-go-round XL has a breakdown! Repair it with a middle click (-20$)!",
      450, 380, 16, 18, 20, 70.0f, 80.0f, 11.0f, 10.0f, true, GREEN},
+    {"Fast merry-go-round",
+     "A fast merry-go-round has a breakdown! Repair it with a middle click (-20$)!",
+     450, 380, 8, 20, 25, 30.0f, 40.0f, 14.0f, 10.0f, false, BLACK, true},
     {"Swing",
     "",
     140, 100, 4, 6, 5, 30.0f, 40.0f, 9.0f, 10.0f, false, LIME},

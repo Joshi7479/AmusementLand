@@ -1,11 +1,12 @@
 #pragma once
 #include "raylib.h"
 
-enum class RideType { Small, Large, Special, SpecialXL, Swing, SwingXL };
+enum class RideType { Small, Large, Special, SpecialXL, Fast, Swing, SwingXL };
 
-inline constexpr int RIDE_TYPE_COUNT = 6;
+inline constexpr int RIDE_TYPE_COUNT = 7;
 inline constexpr RideType ALL_RIDE_TYPES[] = {
-    RideType::Small, RideType::Large, RideType::Special, RideType::SpecialXL, RideType::Swing, RideType::SwingXL
+    RideType::Small, RideType::Large, RideType::Special, RideType::SpecialXL,
+    RideType::Swing, RideType::SwingXL, RideType::Fast,
 };
 
 enum class GuestState {
@@ -46,6 +47,7 @@ struct Ride {
     int mainColorIndex = 0;
     int secondColorIndex = 0;
     int seatColorIndex = 0;
+    bool reversed = false;
 };
 
 struct Shop {

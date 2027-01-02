@@ -25,7 +25,8 @@ namespace {
                 << static_cast<unsigned int>(ColorToInt(r.mainColor)) << " "
                 << static_cast<unsigned int>(ColorToInt(r.secondColor)) << " "
                 << static_cast<unsigned int>(ColorToInt(r.seatColor)) << " "
-                << r.mainColorIndex << " " << r.secondColorIndex << " " << r.seatColorIndex << "\n";
+                << r.mainColorIndex << " " << r.secondColorIndex << " " << r.seatColorIndex << " "
+                << r.reversed << "\n"
         }
     }
 
@@ -112,6 +113,9 @@ namespace {
                 r.secondColorIndex = secondIndex;
                 r.seatColorIndex = seatIndex;
             }
+            bool reversed = false;
+            if (data >> reversed) r.reversed = reversed;
+
             rides.push_back(r);
         }
     }
@@ -215,7 +219,7 @@ void saveGame(const World& world, const std::string& name) {
     rememberPark(name);
     int time = totalTicks;
 
-    std::ofstream out(name + ".amusave");
+    std::ofstream out("parks/" + name + ".amusave");
     out << world.coins << " " << world.parkstars << "\n";
     writePaths(out, world.paths);
     writeEntries(out, world.entries);
@@ -223,11 +227,10 @@ void saveGame(const World& world, const std::string& name) {
     writeATMs(out, world.atm);
     for (RideType type : ALL_RIDE_TYPES) writeRides(out, world.rides, type);
     out << time << " " << world.sandbox << "\n";
-    std::cout << world.sandbox << std::endl;
 }
 
 void loadGame(World& world, const std::string& name) {
-    std::ifstream in(name + ".amusave");
+    std::ifstream in("parks/" + name + ".amusave");
     if (!in) {
         newPark = true;
         return;
