@@ -32,7 +32,6 @@ std::optional<std::string> runMenu() {
     bool editMode = true;
     std::string name;
     float i = 0;
-    int j = 0;
 
     while (!WindowShouldClose()) {
         const Rectangle box = {(GetScreenWidth() - 240) / 2.0f, 180, 240, 40};
@@ -49,7 +48,7 @@ std::optional<std::string> runMenu() {
         const char* tabHint = "TAB to continue your last park or enter park name to enter or create a park!";
         const char* escHint = "ESC to close the game";
         const char* name_hint = "Park name:";
-        const char* madeByMe = "(F1 to open the file directory, may open in the background)\nMade by Joshi7479 in C++ with Raylib";
+        const char* madeByMe = "\nF2 to start the tutorial again(F1 to open the file directory, may open in the background)\nMade by Joshi7479 in C++ with Raylib";
         const int middleForTitle = (GetScreenWidth() - MeasureText(title, 50)) / 2;
         const int middleForTAB = (GetScreenWidth() - MeasureText(tabHint, 20)) / 2;
         const int middleForESC = (GetScreenWidth() - MeasureText(escHint, 20)) / 2;
@@ -83,6 +82,7 @@ std::optional<std::string> runMenu() {
         }
         EndDrawing();
         if (IsKeyReleased(KEY_F1)) openFileManager(), ToggleBorderlessWindowed();
+        if (IsKeyReleased(KEY_F2)) isFirstRun = true;
         if (IsKeyReleased(KEY_F11)) ToggleBorderlessWindowed();
         if (IsKeyPressed(KEY_ESCAPE)) return std::nullopt;
 
@@ -96,10 +96,10 @@ std::optional<std::string> runMenu() {
 
         if (tab) {
             std::ifstream in(LAST_PARK_FILE);
-            std::string lastpark;
-            if (std::getline(in, lastpark) && !lastpark.empty()) name = lastpark;
+            std::string lastPark;
+            if (std::getline(in, lastPark) && !lastPark.empty()) name = lastPark;
         }
-        if (name.empty()) name = "mypark";
+        if (name.empty()) name = "myPark";
 
         std::replace(name.begin(), name.end(), ' ', '_');
         std::replace(name.begin(), name.end(), '/', '\\');
@@ -112,8 +112,6 @@ std::optional<std::string> runMenu() {
 
 void runNewParkMenu() {
     const char* title = "Choose the biome for your park! (1: Grassland, 2: Desert)";
-    char enabledText[8] = "Enabled";
-    char disabledText[9] = "Disabled";
     const char* sandboxHint = "Toggle Sandbox mode by pushing S; Current state: %s";
     const int fontSize = 30;
     sandbox = false;

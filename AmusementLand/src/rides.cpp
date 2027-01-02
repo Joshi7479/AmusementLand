@@ -30,7 +30,7 @@ void checkBreakdown(World& world, Ride& r, float simDt) {
     if (r.breakdownTimer < 1.0f) return;
 
     r.breakdownTimer = 0.0f;
-    if (world.randomInt(0, 29) == 0 && world.gamespeed != 0) {
+    if (world.randomInt(0, 29) == 0 && world.gameSpeed != 0) {
         r.breakdown = true;
         world.breakdownCooldown = BREAKDOWN_MIN_GAP;
         world.setAlarm(specOf(r.type).breakdownText);
@@ -118,8 +118,8 @@ float swingAngle(const Ride& r, int seat) {
     if (r.phase == 0) return 0.0f;
 
     const float duration = specOf(r.type).duration;
-    const float staerke = std::clamp(std::min(r.timer, duration - r.timer) / 2.0f, 0.0f, 1.0f);
-    return staerke * std::sin(r.angle * 2.0f + seat * 1.3f);
+    const float power = std::clamp(std::min(r.timer, duration - r.timer) / 2.0f, 0.0f, 1.0f);
+    return power * std::sin(r.angle * 2.0f + seat * 1.3f);
 }
 
 Vector2 swingSeatPos(const Ride& r, int seat) {

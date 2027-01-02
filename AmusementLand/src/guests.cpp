@@ -277,8 +277,8 @@ void spawnGuests(World& world, float simDt) {
     if (static_cast<int>(world.guests.size()) >= world.guestLimit()) return;
 
     if (!world.entries.empty() && world.randomInt(0, 3) == 1) {
-        int startpos = world.randomInt(0, world.entries.size() - 1);
-        const Vector2 start = {world.entries[startpos].pos.x, world.entries[startpos].pos.y };
+        int startPos = world.randomInt(0, world.entries.size() - 1);
+        const Vector2 start = {world.entries[startPos].pos.x, world.entries[startPos].pos.y };
         world.guests.push_back({start, start, start});
         world.coins += ENTRY_FEE;
         guestCount++;
@@ -297,14 +297,4 @@ void updateGuests(World& world, float simDt) {
         std::remove_if(world.guests.begin(), world.guests.end(),
                        [](const Guest& g) { return g.leaving; }),
         world.guests.end());
-}
-
-void distanceToRide(World& world, Guest& guest) {
-    Vector2 nextRide;
-    Vector2 ride;
-    if (world.guests.empty()) return;
-    for (Ride& r : world.rides) {
-        ride = {r.pos.x - guest.pos.x, r.pos.y - guest.pos.y};
-
-    }
 }

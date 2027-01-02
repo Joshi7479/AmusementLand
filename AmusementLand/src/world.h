@@ -14,8 +14,8 @@ struct World {
     std::vector<ATM> atm;
 
     int coins = 500;
-    int parkstars = 0;
-    int gamespeed = 1;
+    int parkStars = 0;
+    int gameSpeed = 1;
 
     float spawnTimer = 0.0f;
     float breakdownCooldown = BREAKDOWN_START_DELAY;

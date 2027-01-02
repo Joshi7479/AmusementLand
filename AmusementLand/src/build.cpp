@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
-#include <ostream>
 #include <string>
 #include <vector>
 
@@ -98,14 +97,6 @@ void placeTiles(World& world, std::vector<Vector2>& target, const std::vector<Ve
     if (!world.sandbox) world.coins -= price;
 }
 
-void sellTile(World& world, std::vector<Vector2>& tiles, Vector2 tile, int refund) {
-    const auto end = std::remove_if(tiles.begin(), tiles.end(), [&](const Vector2& t) {
-        return t.x == tile.x && t.y == tile.y;
-    });
-    world.coins += static_cast<int>(tiles.end() - end) * refund;
-    tiles.erase(end, tiles.end());
-}
-
 bool rideFits(const World& world, RideType type, Vector2 pos) {
     const std::vector<Vector2> shops = shopPositions(world);
     const std::vector<Vector2> paths = pathPositions(world);
@@ -132,7 +123,7 @@ void placeRide(World& world, RideType type, Vector2 pos) {
     } else {
         world.rides.push_back({type, pos});
         if (!world.sandbox) world.coins -= spec.price;
-        world.parkstars++;
+        world.parkStars++;
     }
 }
 
@@ -140,7 +131,7 @@ void sellRides(World& world, Vector2 mouse) {
     const auto end = std::remove_if(world.rides.begin(), world.rides.end(), [&](const Ride& r) {
         if (!CheckCollisionPointCircle(mouse, r.pos, specOf(r.type).outerRadius)) return false;
         world.coins += specOf(r.type).resell;
-        world.parkstars--;
+        world.parkStars--;
         return true;
     });
     world.rides.erase(end, world.rides.end());
@@ -176,16 +167,16 @@ void handleKeys(World& world, BuildState& build) {
     }
 
     if (IsKeyReleased(KEY_ENTER) && showingSummary) showingSummary = false;
-    if (IsKeyReleased(KEY_UP) && world.gamespeed < 6) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 6)world.gamespeed = 1;
+    if (IsKeyReleased(KEY_UP) && world.gameSpeed < 6) world.gameSpeed++; else if (IsKeyReleased(KEY_UP) && world.gameSpeed >= 6)world.gameSpeed = 1;
 
-    if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
-        lastSpeed = world.gamespeed;
-        world.gamespeed = 0;
+    if (IsKeyReleased(KEY_SPACE) && world.gameSpeed != 0) {
+        lastSpeed = world.gameSpeed;
+        world.gameSpeed = 0;
     } else {
-        if (IsKeyReleased(KEY_SPACE) && world.gamespeed == 0) world.gamespeed = lastSpeed;
+        if (IsKeyReleased(KEY_SPACE) && world.gameSpeed == 0) world.gameSpeed = lastSpeed;
     }
 
-    if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--; else if (IsKeyReleased(KEY_DOWN) && world.gamespeed <= 1) world.gamespeed = 3;
+    if (IsKeyReleased(KEY_DOWN) && world.gameSpeed > 1) world.gameSpeed--; else if (IsKeyReleased(KEY_DOWN) && world.gameSpeed <= 1) world.gameSpeed = 3;
 
     if (build.mode == BuildMode::Ride) {
         int index = static_cast<int>(build.selected);

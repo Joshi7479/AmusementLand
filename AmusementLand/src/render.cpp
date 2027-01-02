@@ -13,7 +13,7 @@ int totalTicks = 0;
 int dayCycle = 0;
 int guestCount = 0;
 bool showingSummary = false;
-void drawName(int x, int y, const char* name, bool reversed, bool isRide);
+static void drawName(int x, int y, const char* name, bool reversed, bool isRide);
 bool showFPS = false;
 bool maxFPS = false;
 
@@ -85,8 +85,8 @@ void drawRide(const Ride& r) {
 
 void drawShop(Shop s) {
     const float stripe = TILE_SIZE / 4.0f;
-    Color primary = SKYBLUE;
-    Color secondary = WHITE;
+    auto primary = SKYBLUE;
+    auto secondary = WHITE;
     if (!ColorIsEqual(s.primaryColor, BLANK)) primary = s.primaryColor;
     if (!ColorIsEqual(s.secondaryColor, BLANK)) secondary = s.secondaryColor;
     for (int i = 0; i < 4; i++) {
@@ -138,119 +138,119 @@ void drawHud(const World& world, const std::string& parkName) {
         }
         if (!rideHasBreakdown) {
             if (tutorial == 0) {
-                char tuttext[64] = "Start with an Entry. Push E to place one";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[64] = "Start with an Entry. Push E to place one";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (!world.entries.empty()) tutorial = 1;
             } else if (tutorial == 1) {
-                char tuttext[65] = "Now place some paths (at least 5). Push P to start placing them.";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[65] = "Now place some paths (at least 5). Push P to start placing them.";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (world.paths.size() >= 5) tutorial = 2;
             } else if (tutorial == 2) {
-                char tuttext[65] = "Now place a ride. Push R to start placing it.";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[65] = "Now place a ride. Push R to start placing it.";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (!world.rides.empty()) tutorial = 3;
             } else if (tutorial == 3) {
-                static int tuttime = 0;
-                char tuttext[65] = "You get some Money for each guest riding a attraction";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial = 4;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[65] = "You get some Money for each guest riding a attraction";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial = 4;
+                else tutTime++;
             } else if (tutorial == 4) {
-                char tuttext[65] = "Now place a shop next to a path. Push S to start placing it.";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[65] = "Now place a shop next to a path. Push S to start placing it.";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (!world.shops.empty()) tutorial = 5;
             } else if (tutorial == 5) {
-                char tuttext[65] = "Guests can ran out of money. Place an ATM to fix this (A).";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[65] = "Guests can ran out of money. Place an ATM to fix this (A).";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (!world.atm.empty()) tutorial = 6;
             } else if (tutorial == 6) {
-                static int tuttime = 0;
-                char tuttext[44] = "You can change the direction of a ride (D).";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial = 7;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[44] = "You can change the direction of a ride (D).";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial = 7;
+                else tutTime++;
             } else if (tutorial == 7) {
-                static int tuttime = 0;
-                char tuttext[61] = "Also you can change colors of paths, rides, entries etc. (C)";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[61] = "Also you can change colors of paths, rides, entries etc. (C)";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 8) {
-                static int tuttime = 0;
-                char tuttext[72] = "But now, move a little bit. Toggle moving mode with M and WASD to move.";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "But now, move a little bit. Toggle moving mode with M and WASD to move.";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 9) {
-                char tuttext[15] = "Move Down (S)!";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[15] = "Move Down (S)!";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (IsKeyReleased(KEY_S) && moving) tutorial++;
             } else if (tutorial == 10) {
-                char tuttext[15] = "Move Up (W)!";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[15] = "Move Up (W)!";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (IsKeyReleased(KEY_W) && moving) tutorial++;
             } else if (tutorial == 11) {
-                char tuttext[16] = "Move Right (D)!";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[16] = "Move Right (D)!";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (IsKeyReleased(KEY_D) && moving) tutorial++;
             } else if (tutorial == 12) {
-                char tuttext[15] = "Move Left (A)!";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+                char tutText[15] = "Move Left (A)!";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
                 if (IsKeyReleased(KEY_A) && moving) tutorial++;
             } else if (tutorial == 13) {
-                static int tuttime = 0;
-                char tuttext[72] = "With F3 you can see your FPS.";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "With F3 you can see your FPS.";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 14) {
-                static int tuttime = 0;
-                char tuttext[72] = "With F4 you can enable 120FPS. (Restart needed)";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "With F4 you can enable 120FPS. (Restart needed)";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 15) {
-                static int tuttime = 0;
-                char tuttext[72] = "Use Shift + S to save the game";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "Use Shift + S to save the game";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 16) {
-                static int tuttime = 0;
-                char tuttext[72] = "Use ESC to pause";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "Use ESC to pause";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 17) {
-                static int tuttime = 0;
-                char tuttext[72] = "Use Shift + ESC to quit and save the game";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "Use Shift + ESC to quit and save the game";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else if (tutorial == 17) {
-                static int tuttime = 0;
-                char tuttext[72] = "In the Top right corner you can see the stats";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "In the Top right corner you can see the stats";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++;
+                else tutTime++;
             } else {
-                static int tuttime = 0;
-                char tuttext[72] = "And now, have fun!";
-                DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
-                if (tuttime >= 60 * 5) tutorial++, isFirstRun = false;
-                else tuttime++;
+                static int tutTime = 0;
+                char tutText[72] = "And now, have fun!";
+                DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
+                if (tutTime >= 60 * 5) tutorial++, isFirstRun = false;
+                else tutTime++;
             }
         } else {
-            char tuttext[66] = "It seems like a ride has a breakdown. Fix it with a middle click!";
-            DrawText(tuttext, (GetScreenWidth() - MeasureText(tuttext, 20)) / 2, 25, 20, WHITE);
+            char tutText[66] = "It seems like a ride has a breakdown. Fix it with a middle click!";
+            DrawText(tutText, (GetScreenWidth() - MeasureText(tutText, 20)) / 2, 25, 20, WHITE);
         }
     }
     const int oldDays = totalTicks / (10*60*60) + 1;
 
     if (!showingSummary && !maxFPS) {
-        totalTicks += world.gamespeed;
+        totalTicks += world.gameSpeed;
     } else if (!showingSummary && maxFPS) {
-        totalTicks += world.gamespeed / 2;
+        totalTicks += world.gameSpeed / 2;
     }
 
     const int mins  = (totalTicks / 60) % 60;
@@ -290,14 +290,14 @@ void drawHud(const World& world, const std::string& parkName) {
     DrawText(TextFormat("Park name: %s", parkName.c_str()), 10, 10, 10, LIGHTGRAY);
     DrawText(TextFormat("Guests:%i/%i", static_cast<int>(world.guests.size()), world.guestLimit()), 10, 20, 10, LIGHTGRAY);
 
-    DrawText(TextFormat("--: %i", world.parkstars), 9, 30, 10, LIGHTGRAY);
+    DrawText(TextFormat("--: %i", world.parkStars), 9, 30, 10, LIGHTGRAY);
     DrawText("/", 10, 30, 1, LIGHTGRAY);
     DrawText("\\", 10, 30, 1, LIGHTGRAY);
     DrawText(" |", 9, 30, 1, LIGHTGRAY);
 
     if (!world.sandbox) DrawText(TextFormat("%i $", world.coins), 10, 40, 10, LIGHTGRAY);
     else DrawText(TextFormat("Infinite Money", world.coins), 10, 40, 10, LIGHTGRAY);
-    if (world.gamespeed != 0) DrawText(TextFormat("Game speed: %i", world.gamespeed), 10, 50, 10, LIGHTGRAY);
+    if (world.gameSpeed != 0) DrawText(TextFormat("Game speed: %i", world.gameSpeed), 10, 50, 10, LIGHTGRAY);
     else if (i<30){
         DrawText(TextFormat("Game paused"), 10, 50, 10, LIGHTGRAY);
         DrawCircle(MeasureText(TextFormat("Game paused"), 10) + 20, 55, 3, RED);
@@ -337,9 +337,9 @@ void drawHud(const World& world, const std::string& parkName) {
     DrawText(world.note.c_str(),  middleOverMouseForNote,  static_cast<int>(mouse.y - 50.0f), 10, LIGHTGRAY);
     DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 10, LIGHTGRAY);
 
-    const char* dayCycleDisplay = "";
-    const char* parkState = "Open";
-    Color parkStateColor = GREEN;
+    const char* dayCycleDisplay;
+    const char* parkState;
+    Color parkStateColor;
     static int colorIndex = 0;
 
     if (dayCycle == 0) {
@@ -402,7 +402,7 @@ void drawGame(const World& world, const std::string& parkName) {
 
     BeginMode2D(camera);
     for (const Path& p : world.paths) {
-        Color main = DARKGRAY;
+        auto main = DARKGRAY;
         if (!ColorIsEqual(p.primaryColor, BLANK)) main = p.primaryColor;
         DrawRectangleV(p.pos, {TILE_SIZE, TILE_SIZE}, main);
         DrawRectangleLines(p.pos.x, p.pos.y, TILE_SIZE, TILE_SIZE, BLACK);
@@ -410,7 +410,7 @@ void drawGame(const World& world, const std::string& parkName) {
         DrawLine(p.pos.x + TILE_SIZE / 2, p.pos.y, p.pos.x + TILE_SIZE / 2, p.pos.y + TILE_SIZE, BLACK);
     }
     for (const Entry& e : world.entries) {
-        Color main = BLUE;
+        auto main = BLUE;
         if (!ColorIsEqual(e.primaryColor, BLANK)) main = e.primaryColor;
         DrawRectangleV(e.pos, {TILE_SIZE, TILE_SIZE}, main);
         Vector2 center = {e.pos.x + TILE_SIZE / 2.0f, e.pos.y + TILE_SIZE / 2.0f};
@@ -426,8 +426,8 @@ void drawGame(const World& world, const std::string& parkName) {
     for (const Shop& s : world.shops) drawShop(s);
 
     for (const ATM& a : world.atm) {
-        Color main = YELLOW;
-        Color secondary = BLACK;
+        auto main = YELLOW;
+        auto secondary = BLACK;
         if (!ColorIsEqual(a.primaryColor, BLANK)) main = a.primaryColor;
         if (!ColorIsEqual(a.secondaryColor, BLANK)) secondary = a.secondaryColor;
         DrawRectangleV(a.pos, {TILE_SIZE, TILE_SIZE}, main);
@@ -447,8 +447,8 @@ void drawGame(const World& world, const std::string& parkName) {
     }
 
     for (const Ride& r : world.rides) {
-        const RideSpec ridespecs = specOf(r.type);
-        if (r.type == RideType::Swing || r.type == RideType::SwingXL) drawSwingPole(r, ridespecs);
+        const RideSpec rideSpecs = specOf(r.type);
+        if (r.type == RideType::Swing || r.type == RideType::SwingXL) drawSwingPole(r, rideSpecs);
     }
 
     const Vector2 tile = snapToTile(getMouseWorldPos());

@@ -40,6 +40,7 @@ static void moveToMouseMonitor() {
 }
 
 int main() {
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "AmusementLand");
     SetExitKey(KEY_NULL); 
     moveToMouseMonitor();
@@ -60,12 +61,13 @@ int main() {
         static int oldSpeed = 1;
         while (!backToMenu && !WindowShouldClose() && !close) {
             const float dt = GetFrameTime();
-            const float simDt = dt * float(world.gamespeed);
+            const float simDt = dt * float(world.gameSpeed);
 
             backToMenu = IsKeyPressed(KEY_ESCAPE) && build.mode == BuildMode::None && IsKeyPressed(KEY_LEFT_SHIFT);
 
             const bool esc = IsKeyPressed(KEY_ESCAPE);
             if (esc && IsKeyDown(KEY_LEFT_SHIFT)) close = true;
+            if (IsKeyReleased(KEY_F11)) ToggleBorderlessWindowed();
             pauseMenu = esc && !close;
 
             if (newPark) {
@@ -76,19 +78,19 @@ int main() {
             }
 
             if (pauseMenu) {
-                oldSpeed = world.gamespeed;
-                world.gamespeed = 0;
+                oldSpeed = world.gameSpeed;
+                world.gameSpeed = 0;
                 runPauseMenu();
             }
 
             if (resume) {
-                world.gamespeed = oldSpeed;
+                world.gameSpeed = oldSpeed;
                 resume = false;
             }
 
             if (back) {
                 back = false;
-                world.gamespeed = oldSpeed;
+                world.gameSpeed = oldSpeed;
                 backToMenu = true;
             }
 
@@ -98,7 +100,6 @@ int main() {
                 world.note = "Saved!";
             }
 
-            if (!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) ToggleBorderlessWindowed();
 
             spawnGuests(world, simDt);
             world.updateAlarm(dt);

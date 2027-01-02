@@ -221,7 +221,7 @@ void saveGame(const World& world, const std::string& name) {
     int time = totalTicks;
 
     std::ofstream out("parks/" + name + ".amusave");
-    out << world.coins << " " << world.parkstars << "\n";
+    out << world.coins << " " << world.parkStars << "\n";
     writePaths(out, world.paths);
     writeEntries(out, world.entries);
     writeShops(out, world.shops);
@@ -238,7 +238,7 @@ void loadGame(World& world, const std::string& name) {
         return;
     }
 
-    in >> world.coins >> world.parkstars;
+    in >> world.coins >> world.parkStars;
     readPaths(in, world.paths);
     readEntries(in, world.entries);
     readShops(in, world.shops);

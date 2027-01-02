@@ -16,7 +16,7 @@ void World::updateAlarm(float dt) {
 }
 
 int World::guestLimit() const {
-    return BASE_MAX_GUESTS + parkstars * GUESTS_PER_STAR;
+    return BASE_MAX_GUESTS + parkStars * GUESTS_PER_STAR;
 }
 
 int World::randomInt(int min, int max) {
