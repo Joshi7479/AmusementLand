@@ -163,7 +163,6 @@ void handleKeys(World& world, BuildState& build) {
     if (IsKeyReleased(KEY_F3)) showFPS = !showFPS;
     if (IsKeyReleased(KEY_F4)) maxFPS = !maxFPS;
 
-
     if (IsKeyReleased(KEY_D) && !moving) {
         changingReversed = !changingReversed;
     }
@@ -177,14 +176,15 @@ void handleKeys(World& world, BuildState& build) {
     }
 
     if (IsKeyReleased(KEY_ENTER) && showingSummary) showingSummary = false;
-
     if (IsKeyReleased(KEY_UP) && world.gamespeed < 6) world.gamespeed++; else if (IsKeyReleased(KEY_UP) && world.gamespeed >= 6)world.gamespeed = 1;
+
     if (IsKeyReleased(KEY_SPACE) && world.gamespeed != 0) {
         lastSpeed = world.gamespeed;
         world.gamespeed = 0;
     } else {
         if (IsKeyReleased(KEY_SPACE) && world.gamespeed == 0) world.gamespeed = lastSpeed;
     }
+
     if (IsKeyReleased(KEY_DOWN) && world.gamespeed > 1) world.gamespeed--; else if (IsKeyReleased(KEY_DOWN) && world.gamespeed <= 1) world.gamespeed = 3;
 
     if (build.mode == BuildMode::Ride) {
@@ -268,7 +268,6 @@ void handleColorInput(World& world) {
         else if (index == 2) changeSecondATMColor(a);
         else world.alarm = "ATMs have no seat Color!";
     }
-
 }
 
 void updateBuilding(World& world, BuildState& build) {
@@ -292,7 +291,7 @@ void updateBuilding(World& world, BuildState& build) {
             placeTiles(world, positions, {tile}, PATH_PRICE);
             if (positions.size() > before) world.paths.push_back({tile});
         }
-        if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) {
+        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
             const auto end = std::remove_if(world.paths.begin(), world.paths.end(), [&](const Path& p) {
                 return p.pos.x == tile.x && p.pos.y == tile.y;
             });

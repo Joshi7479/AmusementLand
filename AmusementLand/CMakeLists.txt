@@ -32,7 +32,13 @@ add_executable(AmusementLand
         src/rides.cpp
         src/guests.cpp
         src/render.cpp
+        src/color.cpp
+        src/color.h
+        src/camera.cpp
+        src/camera.h
 )
+
+configure_file(src/background.png ${CMAKE_CURRENT_BINARY_DIR}/background.png COPYONLY)
 
 target_include_directories(AmusementLand PRIVATE
         src

@@ -5,7 +5,10 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <map>
 #include <ostream>
+#include <queue>
+#include <utility>
 #include <vector>
 
 #include "render.h"
@@ -67,7 +70,7 @@ bool tryBoard(World& world, Guest& g) {
     const Rectangle rec = {g.pos.x, g.pos.y, TILE_SIZE, TILE_SIZE};
 
     if (dayCycle == 0) return false;
-    
+
     for (RideType type : ALL_RIDE_TYPES) {
         for (const Ride& r : world.rides) {
             if (r.type != type || r.phase != 0 || r.breakdown) continue;
@@ -91,6 +94,50 @@ bool tryBoard(World& world, Guest& g) {
     }
     return false;
 }
+    
+constexpr int ATTRACTION_WEIGHT = 4;
+
+using TileKey = std::pair<int, int>;
+
+TileKey tileKey(Vector2 pos) {
+    return {static_cast<int>(std::lround(pos.x)), static_cast<int>(std::lround(pos.y))};
+}
+
+std::map<TileKey, int> distancesToRides(const World& world, const Guest& g) {
+    std::map<TileKey, int> dist;
+    for (const Path& p : world.paths) dist[tileKey(p.pos)] = -1;
+
+    std::queue<TileKey> open;
+    for (const Path& p : world.paths) {
+        const Rectangle rec = {p.pos.x, p.pos.y, TILE_SIZE, TILE_SIZE};
+        for (const Ride& r : world.rides) {
+            if (r.breakdown || g.money < specOf(r.type).incomePerGuest) continue;
+            if (!CheckCollisionCircleRec(r.pos, boardRadius(r.type), rec)) continue;
+            dist[tileKey(p.pos)] = 0;
+            open.push(tileKey(p.pos));
+            break;
+        }
+    }
+
+    const int tile = static_cast<int>(TILE_SIZE);
+    while (!open.empty()) {
+        const TileKey current = open.front();
+        open.pop();
+        const TileKey neighbors[] = {
+            {current.first + tile, current.second},
+            {current.first - tile, current.second},
+            {current.first, current.second + tile},
+            {current.first, current.second - tile}
+        };
+        for (const TileKey& next : neighbors) {
+            const auto it = dist.find(next);
+            if (it == dist.end() || it->second != -1) continue;
+            it->second = dist[current] + 1;
+            open.push(next);
+        }
+    }
+    return dist;
+}
 
 void chooseNextTile(World& world, Guest& g) {
     const Vector2 neighbors[] = {
@@ -113,7 +160,22 @@ void chooseNextTile(World& world, Guest& g) {
     g.lastTile = g.pos;
 
     if (!forward.empty()) {
-        g.target = forward[world.randomInt(0, static_cast<int>(forward.size()) - 1)];
+        std::vector<int> weights(forward.size(), 1);
+        if (forward.size() > 1 && dayCycle != 0 && g.cooldown <= 0.0f) {
+            std::map<TileKey, int> dist = distancesToRides(world, g);
+            const int here = dist[tileKey(g.pos)];
+            for (std::size_t i = 0; i < forward.size(); ++i) {
+                const int there = dist[tileKey(forward[i])];
+                if (there == 0 || (there > 0 && there < here)) weights[i] = ATTRACTION_WEIGHT;
+            }
+        }
+
+        int total = 0;
+        for (int w : weights) total += w;
+        int roll = world.randomInt(0, total - 1);
+        std::size_t choice = 0;
+        while (roll >= weights[choice]) roll -= weights[choice++];
+        g.target = forward[choice];
     } else if (!all.empty()) {
         g.target = all.back();
     }
@@ -215,7 +277,8 @@ void spawnGuests(World& world, float simDt) {
     if (static_cast<int>(world.guests.size()) >= world.guestLimit()) return;
 
     if (!world.entries.empty() && world.randomInt(0, 3) == 1) {
-        const Vector2 start = {world.entries[0].pos.x, world.entries[0].pos.y };
+        int startpos = world.randomInt(0, world.entries.size() - 1);
+        const Vector2 start = {world.entries[startpos].pos.x, world.entries[startpos].pos.y };
         world.guests.push_back({start, start, start});
         world.coins += ENTRY_FEE;
         guestCount++;
@@ -234,4 +297,14 @@ void updateGuests(World& world, float simDt) {
         std::remove_if(world.guests.begin(), world.guests.end(),
                        [](const Guest& g) { return g.leaving; }),
         world.guests.end());
+}
+
+void distanceToRide(World& world, Guest& guest) {
+    Vector2 nextRide;
+    Vector2 ride;
+    if (world.guests.empty()) return;
+    for (Ride& r : world.rides) {
+        ride = {r.pos.x - guest.pos.x, r.pos.y - guest.pos.y};
+
+    }
 }

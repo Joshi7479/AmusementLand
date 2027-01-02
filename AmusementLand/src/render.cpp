@@ -13,7 +13,7 @@ int totalTicks = 0;
 int dayCycle = 0;
 int guestCount = 0;
 bool showingSummary = false;
-void drawName(const int x, const int y, const char* name);
+void drawName(const int x, const int y, const char* name, bool reversed, bool isRide);
 bool showFPS = false;
 bool maxFPS = false;
 
@@ -27,12 +27,10 @@ namespace {
         const Rectangle basePlate = {r.pos.x - half, r.pos.y - half, 2.0f * half, 2.0f * half};
         DrawRectangleRec(basePlate, DARKGRAY);
 
-
         for (int i = 0; i < spec.capacity; i++) {
             const Vector2 seat = swingSeatPos(r, i);
             const float x = seat.x;
             const float size = 1.0f + (1.0f - std::cos(swingAngle(r, i))) * 0.8f;
-
             const float b = distance * 0.6f * size;
             const float h = b * 0.45f;
 
@@ -58,29 +56,31 @@ void drawSwingPole(const Ride& r, const RideSpec spec) {
     }
 
 void drawRide(const Ride& r) {
-    const RideSpec& spec = specOf(r.type);
-    const Color mainColor   = ColorIsEqual(r.mainColor, BLANK)   ? YELLOW         : r.mainColor;
-    const Color secondColor = ColorIsEqual(r.secondColor, BLANK) ? LIGHTGRAY      : r.secondColor;
-    const Color seatColor   = ColorIsEqual(r.seatColor, BLANK)   ? spec.seatColor : r.seatColor;
-    if (r.type == RideType::Swing || r.type == RideType::SwingXL) {
-        drawSwing(r, spec);
-    } else {
-        DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : mainColor);
-        DrawCircleV(r.pos, 15.0f, secondColor);
+        const RideSpec& spec = specOf(r.type);
+        const Color mainColor   = ColorIsEqual(r.mainColor, BLANK)   ? YELLOW         : r.mainColor;
+        const Color secondColor = ColorIsEqual(r.secondColor, BLANK) ? LIGHTGRAY      : r.secondColor;
+        const Color seatColor   = ColorIsEqual(r.seatColor, BLANK)   ? spec.seatColor : r.seatColor;
 
-        const float radius = seatRadiusOf(r);
-        for (int i = 0; i < spec.capacity; i++) {
-            const float angle = r.angle + i * (2.0f * PI / spec.capacity);
-            DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, seatColor);
+        if (r.type == RideType::Swing || r.type == RideType::SwingXL) {
+            drawSwing(r, spec);
+        } else {
+            DrawCircleV(r.pos, spec.outerRadius, r.breakdown ? RED : mainColor);
+            DrawCircleV(r.pos, 15.0f, secondColor);
+
+            const float radius = seatRadiusOf(r);
+            for (int i = 0; i < spec.capacity; i++) {
+                const float angle = r.angle + i * (2.0f * PI / spec.capacity);
+                DrawCircleV({r.pos.x + std::cos(angle) * radius, r.pos.y + std::sin(angle) * radius}, 10.0f, seatColor);
+            }
+        }
+
+        Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
+        if (CheckCollisionPointCircle(getMouseWorldPos(), center, spec.seatRadius)) {
+            int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
+            drawName(textX, r.pos.y - spec.outerRadius, spec.name, r.reversed, true);
         }
     }
 
-    Vector2 center = {r.pos.x + TILE_SIZE / 2.0f, r.pos.y + TILE_SIZE / 2.0f};
-        if (CheckCollisionPointCircle(getMouseWorldPos(), center, spec.seatRadius)) {
-            int textX = r.pos.x - MeasureText(spec.name, 10) / 2;
-            drawName(textX, r.pos.y - spec.outerRadius, spec.name);
-        }
-}
 
 void drawShop(Shop s) {
     const float stripe = TILE_SIZE / 4.0f;
@@ -93,11 +93,11 @@ void drawShop(Shop s) {
     }
     Vector2 center = {s.pos.x + TILE_SIZE / 2.0f, s.pos.y + TILE_SIZE / 2.0f};
     if (CheckCollisionPointCircle(getMouseWorldPos(), center, 10.0f)) {
-        drawName(s.pos.x, s.pos.y, "Shop");
+        drawName(s.pos.x, s.pos.y, "Shop", false, false);
     }
 }
 
-    void drawSummary(const int profit, const int guests, const int days) {
+void drawSummary(const int profit, const int guests, const int days) {
     static int i = 0;
     static int fontSize = 20;
     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), BLUE);
@@ -126,7 +126,7 @@ void drawShop(Shop s) {
     DrawCircle(GetScreenWidth() / 2 - 60, GetScreenHeight() / 2, 20, ORANGE);
 }
 
-    void drawHud(const World& world, const std::string& parkName) {
+void drawHud(const World& world, const std::string& parkName) {
     const int oldDays = totalTicks / (10*60*60) + 1;
 
     if (!showingSummary && !maxFPS) {
@@ -193,28 +193,32 @@ void drawShop(Shop s) {
 
     if (showFPS) DrawFPS(GetScreenWidth() - 120, 20);
 
-
-
     const Vector2 mouse = GetMousePosition();
     int middleOverMouseForNote = mouse.x - (MeasureText(world.note.c_str(), 10) / 2);
     int middleOverMouseForAlarm= mouse.x - (MeasureText(world.alarm.c_str(), 10) / 2);
     int alarmHeight;
+
     if (world.alarm.find("\n") != std::string::npos) {
         alarmHeight = 20;
     } else {
         alarmHeight = 10;
     }
+
     DrawRectangle(mouse.x - MeasureText(world.alarm.c_str(), 10) /2, static_cast<int>(mouse.y - 70.0f), MeasureText(world.alarm.c_str(), 10), alarmHeight, WHITE);
     DrawText(world.alarm.c_str(),  middleOverMouseForAlarm,  static_cast<int>(mouse.y - 70.0f), 10, RED);
+
     int height;
+
     if (world.note.find("\n") != std::string::npos) {
         height = 20;
     } else {
         height = 10;
     }
+
     DrawRectangle(mouse.x - MeasureText(world.note.c_str(), 10) /2, static_cast<int>(mouse.y - 50.0f), MeasureText(world.note.c_str(), 10), height, BLUE);
     DrawText(world.note.c_str(),  middleOverMouseForNote,  static_cast<int>(mouse.y - 50.0f), 10, LIGHTGRAY);
     DrawText(TextFormat("Day: %i Time: %ih:%imin", days, hours, mins), 10, 60, 10, LIGHTGRAY);
+
     const char* dayCycleDisplay = "";
     const char* parkState = "Open";
     Color parkStateColor = GREEN;
@@ -254,10 +258,19 @@ void drawShop(Shop s) {
 
 }
 
-void drawName (const int x, const int y, const char* name) {
+void drawName (const int x, const int y, const char* name, const bool reversed, const bool isRide) {
     int width = MeasureText(name, 10);
-    DrawRectangle(x, y - TILE_SIZE * 2, width, 10, BLUE);
+    static int height = 10;
+    DrawRectangle(x, y - TILE_SIZE * 2, width, height, BLUE);
     DrawText(name, x, y - TILE_SIZE * 2, 10, WHITE);
+    if (isRide) {
+        height = 20;
+        if (reversed) {
+            DrawText("\nReversed", x, y - TILE_SIZE * 2, 10, WHITE);
+        } else {
+            DrawText("\nNot reversed", x, y - TILE_SIZE * 2, 10, WHITE);
+        }
+    }
 }
 
 void drawGame(const World& world, const std::string& parkName) {
@@ -281,7 +294,7 @@ void drawGame(const World& world, const std::string& parkName) {
         if (!ColorIsEqual(e.primaryColor, BLANK)) main = e.primaryColor;
         DrawRectangleV(e.pos, {TILE_SIZE, TILE_SIZE}, main);
         Vector2 center = {e.pos.x + TILE_SIZE / 2.0f, e.pos.y + TILE_SIZE / 2.0f};
-        if (CheckCollisionPointCircle(getMouseWorldPos(), center, 10.0f)) drawName(e.pos.x, e.pos.y, "Entry ");
+        if (CheckCollisionPointCircle(getMouseWorldPos(), center, 10.0f)) drawName(e.pos.x, e.pos.y, "Entry", false, false);
     }
 
     for (RideType type : ALL_RIDE_TYPES) {
@@ -304,7 +317,7 @@ void drawGame(const World& world, const std::string& parkName) {
         DrawRectangle(a.pos.x + TILE_SIZE / 4 * 3, a.pos.y + TILE_SIZE / 4 * 3, TILE_SIZE / 4, TILE_SIZE / 4, secondary);
         Vector2 center = {a.pos.x + TILE_SIZE / 2.0f, a.pos.y + TILE_SIZE / 2.0f};
         if (CheckCollisionPointCircle(getMouseWorldPos(), center, 10.0f)) {
-            drawName(a.pos.x, a.pos.y, "ATM");
+            drawName(a.pos.x, a.pos.y, "ATM", false, false);
         }
     }
 
@@ -335,7 +348,7 @@ void drawGame(const World& world, const std::string& parkName) {
 
         if (showMoney) {
             const char* money_display = TextFormat("Money: %i $", g.money);
-            drawName(g.pos.x, g.pos.y, money_display);
+            drawName(g.pos.x, g.pos.y, money_display, false, false);
         }
     }
     EndMode2D();
